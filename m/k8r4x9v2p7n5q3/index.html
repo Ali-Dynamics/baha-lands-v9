@@ -1,9 +1,14 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="أراضي الباحة" />
+  <meta name="theme-color" content="#047857" />
+  <link rel="manifest" href="manifest.json" />
   <title>خريطة أراضي عبدالكريم بن علي الصغير الزهراني — الباحة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,285 +17,766 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
 :root {
-  --bg-page: #f1f5f9;
-  --bg-surface: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --bg-glass-strong: rgba(255, 255, 255, 0.96);
+  --bg-card: #ffffff;
   --bg-subtle: #f8fafc;
   --bg-muted: #f1f5f9;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
   --ink-900: #0f172a;
   --ink-700: #334155;
   --ink-500: #64748b;
   --brand: #047857;
-  --brand-light: #ecfdf5;
-  --brand-border: #a7f3d0;
+  --brand-hover: #065f46;
+  --brand-soft: rgba(4, 120, 87, 0.10);
+  --brand-border: rgba(4, 120, 87, 0.28);
   --gold: #b45309;
-  --sidebar-w: 440px;
-  --header-h: 64px;
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
-  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
-  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+  --shadow-float: 0 12px 36px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.07);
+  --panel-w: 410px;
+  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
+
+[data-theme="dark"] {
+  --bg-glass: rgba(15, 23, 42, 0.86);
+  --bg-glass-strong: rgba(15, 23, 42, 0.95);
+  --bg-card: #1e293b;
+  --bg-subtle: #0f172a;
+  --bg-muted: #1e293b;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.30);
+  --ink-900: #f8fafc;
+  --ink-700: #cbd5e1;
+  --ink-500: #94a3b8;
+  --brand: #10b981;
+  --brand-hover: #059669;
+  --brand-soft: rgba(16, 185, 129, 0.16);
+  --brand-border: rgba(16, 185, 129, 0.38);
+  --gold: #fbbf24;
+  --shadow-float: 0 16px 42px rgba(0, 0, 0, 0.55);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
 html, body {
-  height: 100%; width: 100%;
-  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background: var(--bg-page); color: var(--ink-900); overflow: hidden;
+  width: 100%;
+  height: 100dvh;
+  height: 100vh;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'SF Pro Arabic', sans-serif;
+  color: var(--ink-900);
+  background: #0f172a;
+  overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
+
 .mono { font-family: 'IBM Plex Mono', monospace; direction: ltr; unicode-bidi: isolate; }
-.app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
-.topbar {
-  height: var(--header-h);
-  background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #065f46 100%);
-  color: #ffffff; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; gap: 14px; box-shadow: 0 4px 16px rgba(6, 78, 59, 0.25);
-  z-index: 1100; flex-shrink: 0;
+
+/* Full-bleed Map */
+#map {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
 }
-.brand-area { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand-icon {
-  width: 40px; height: 40px; border-radius: 12px;
-  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
-  display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+
+/* Floating Glass Panel (Desktop & iPad) */
+.glass-panel {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  bottom: calc(14px + var(--safe-bottom));
+  inset-inline-start: 14px;
+  width: var(--panel-w);
+  max-width: calc(100vw - 28px);
+  background: var(--bg-glass);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  overflow: hidden;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
-.brand-text { min-width: 0; }
-.brand-title { font-size: 16.5px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
-.brand-sub { font-size: 12px; color: #d1fae5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-stats { display: flex; align-items: center; gap: 10px; }
-.top-pill {
-  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 10px; padding: 5px 12px; display: flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 700; color: #ffffff; white-space: nowrap;
+
+.glass-panel.collapsed {
+  transform: translateX(115%);
+  opacity: 0;
+  pointer-events: none;
 }
-.top-pill span.val { color: #fde68a; font-weight: 800; }
-.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.hdr-btn {
-  background: rgba(255, 255, 255, 0.15); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 9px; padding: 6px 12px; font-family: inherit; font-size: 12.5px; font-weight: 700;
-  cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px;
+[dir="ltr"] .glass-panel.collapsed { transform: translateX(-115%); }
+
+/* Mobile Drag Handle (hidden on desktop) */
+.sheet-handle-bar {
+  display: none;
+  padding: 10px 0 4px;
+  justify-content: center;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
 }
-.hdr-btn:hover { background: rgba(255, 255, 255, 0.26); }
-.workspace { flex: 1; display: flex; min-height: 0; position: relative; }
-.sidebar {
-  width: var(--sidebar-w); height: 100%; background: var(--bg-surface);
-  border-inline-end: 1px solid var(--border); display: flex; flex-direction: column;
-  z-index: 950; box-shadow: var(--shadow-md); flex-shrink: 0; transition: width 0.28s ease;
+.sheet-handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border-strong);
 }
-.sidebar.collapsed { width: 0; overflow: hidden; border-inline-end: none; }
-.nav-bar { padding: 12px 14px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; }
+
+/* Panel Header */
+.panel-header {
+  padding: 14px 16px 12px;
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.94), rgba(4, 120, 87, 0.92));
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.hdr-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.official-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 3px 10px;
+  border-radius: 99px;
+  color: #ecfdf5;
+}
+.official-dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+
+.hdr-controls { display: flex; gap: 5px; }
+.icon-btn {
+  min-width: 34px; height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease;
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.26); }
+
+.owner-title { font-size: 15.5px; font-weight: 800; line-height: 1.3; color: #ffffff; margin-bottom: 3px; }
+.owner-sub { font-size: 11.5px; color: #d1fae5; display: flex; align-items: center; gap: 5px; }
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.stat-chip {
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.stat-chip .v { font-size: 14px; font-weight: 800; color: #fde68a; line-height: 1.2; }
+.stat-chip .l { font-size: 10.5px; color: #d1fae5; }
+
+/* Nav & Tabs */
+.nav-bar {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .quick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .qbtn {
-  background: #ffffff; color: var(--ink-700); border: 1px solid var(--border-strong);
-  border-radius: 9px; padding: 7px 6px; font-family: inherit; font-size: 12px; font-weight: 700;
-  cursor: pointer; transition: all 0.18s ease; text-align: center;
+  min-height: 36px;
+  background: var(--bg-card);
+  color: var(--ink-700);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 6px 5px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
 }
 .qbtn:hover { border-color: var(--brand); color: var(--brand); }
-.qbtn.active { background: var(--brand); border-color: var(--brand); color: #ffffff; box-shadow: 0 3px 10px rgba(4, 120, 87, 0.25); }
-.tabs-row { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8f0; padding: 3px; border-radius: 10px; gap: 3px; }
-.tab-btn { border: none; background: transparent; color: var(--ink-700); font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: all 0.18s ease; }
-.tab-btn.active { background: #ffffff; color: var(--brand); box-shadow: var(--shadow-sm); }
-.sidebar-body { flex: 1; overflow-y: auto; padding: 14px; background: var(--bg-subtle); }
-.sidebar-body::-webkit-scrollbar { width: 6px; }
-.sidebar-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
-.group-label { font-size: 12px; font-weight: 800; color: var(--ink-500); margin: 2px 4px 10px; display: flex; align-items: center; justify-content: space-between; }
-.group-label .pill { background: var(--brand-light); color: var(--brand); border: 1px solid var(--brand-border); padding: 1px 8px; border-radius: 99px; font-size: 11px; }
+.qbtn.active { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+
+.tabs-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--bg-muted);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+  border: 1px solid var(--border);
+}
+.tab-btn {
+  min-height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--ink-500);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.tab-btn.active { background: var(--bg-card); color: var(--brand); box-shadow: var(--shadow-sm); }
+
+/* Scrollable Body */
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+}
+.panel-body::-webkit-scrollbar { width: 5px; }
+.panel-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+.group-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-500);
+  margin: 2px 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.group-pill {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border: 1px solid var(--brand-border);
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+}
+
+/* Cards */
 .land-card {
-  background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px;
-  margin-bottom: 11px; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; box-shadow: var(--shadow-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 12px 13px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
-.land-card::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: var(--land-color); }
-.land-card:hover { border-color: var(--land-color); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09); }
-.land-card.selected { border-color: var(--land-color); box-shadow: 0 0 0 2px var(--land-color), 0 10px 24px rgba(15, 23, 42, 0.12); }
-.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-.card-name { font-size: 15.5px; font-weight: 800; color: var(--ink-900); display: flex; align-items: center; gap: 8px; }
-.swatch { width: 12px; height: 12px; border-radius: 4px; background: var(--land-color); flex-shrink: 0; }
-.card-area { font-size: 13px; font-weight: 800; color: var(--brand); background: var(--brand-light); border: 1px solid var(--brand-border); padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
-.card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
-.meta-chip { font-size: 11.5px; font-weight: 600; color: var(--ink-700); background: var(--bg-muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 7px; }
-.card-acq { font-size: 12px; color: var(--ink-500); margin-bottom: 9px; line-height: 1.45; }
-.mini-bounds { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; margin-bottom: 9px; font-size: 11.5px; }
-.mb-item { display: flex; justify-content: space-between; gap: 4px; color: var(--ink-700); }
-.mb-item strong { color: var(--ink-900); }
-.mb-item span.len { color: var(--brand); font-weight: 700; }
-.card-actions { display: flex; gap: 7px; }
+.land-card::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 5px;
+  background: var(--land-color);
+}
+.land-card:hover { border-color: var(--land-color); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.10); }
+.land-card.selected { border-color: var(--land-color); box-shadow: 0 0 0 2px var(--land-color); }
+
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+.card-name { font-size: 15px; font-weight: 800; color: var(--ink-900); display: flex; align-items: center; gap: 7px; }
+.swatch { width: 11px; height: 11px; border-radius: 3px; background: var(--land-color); flex-shrink: 0; }
+.area-badge {
+  font-size: 12.5px; font-weight: 800; color: var(--brand);
+  background: var(--brand-soft); border: 1px solid var(--brand-border);
+  padding: 2px 9px; border-radius: 8px; white-space: nowrap;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+.chip {
+  font-size: 11px; font-weight: 600; color: var(--ink-700);
+  background: var(--bg-muted); border: 1px solid var(--border);
+  padding: 2px 7px; border-radius: 6px;
+}
+
+.card-acq { font-size: 11.5px; color: var(--ink-500); margin-bottom: 8px; line-height: 1.45; }
+
+.mini-bounds {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  background: var(--bg-subtle); border: 1px solid var(--border);
+  border-radius: 9px; padding: 6px 8px; margin-bottom: 9px; font-size: 11px;
+}
+.mb-item { display: flex; justify-content: space-between; color: var(--ink-700); }
+.mb-item span.len { color: var(--brand); font-weight: 800; }
+
+.card-actions { display: flex; gap: 6px; }
 .cbtn {
-  flex: 1; text-align: center; padding: 7px 8px; border-radius: 8px; font-family: inherit;
-  font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
-  border: 1px solid var(--border-strong); background: #ffffff; color: var(--ink-900); transition: all 0.16s ease;
+  flex: 1; min-height: 36px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 8px; border-radius: 9px; font-family: inherit; font-size: 11.5px; font-weight: 700;
+  cursor: pointer; text-decoration: none; border: 1px solid var(--border-strong);
+  background: var(--bg-subtle); color: var(--ink-900); transition: all 0.16s ease;
 }
-.cbtn:hover { background: var(--bg-muted); border-color: var(--brand); color: var(--brand); }
+.cbtn:hover { border-color: var(--brand); color: var(--brand); }
 .cbtn.primary { background: var(--brand); border-color: var(--brand); color: #ffffff; }
-.cbtn.primary:hover { background: #065f46; color: #ffffff; }
+.cbtn.primary:hover { background: var(--brand-hover); color: #ffffff; }
+
+/* Detail Panel */
 .detail-panel { display: none; }
-.detail-panel.active { display: block; animation: fadeIn 0.2s ease; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.detail-panel.active { display: block; animation: fadeUp 0.2s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
 .back-btn {
-  display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: var(--ink-900);
-  border: 1px solid var(--border-strong); border-radius: 10px; padding: 7px 14px; font-family: inherit;
-  font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  min-height: 38px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-card); color: var(--ink-900); border: 1px solid var(--border-strong);
+  border-radius: 10px; padding: 6px 14px; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; margin-bottom: 10px;
 }
 .back-btn:hover { border-color: var(--brand); color: var(--brand); }
-.detail-hero { background: #ffffff; border: 1px solid var(--border); border-top: 4px solid var(--detail-color); border-radius: 14px; padding: 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
-.detail-title { font-size: 19px; font-weight: 900; color: var(--ink-900); margin-bottom: 3px; }
-.detail-sub { font-size: 12.5px; color: var(--ink-500); margin-bottom: 12px; }
-.kpi-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kpi-box { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
-.kpi-box-lbl { font-size: 11px; color: var(--ink-500); font-weight: 600; }
-.kpi-box-val { font-size: 15px; font-weight: 800; color: var(--ink-900); margin-top: 2px; }
-.kpi-box-val.green { color: var(--brand); }
-.section-box { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
-.section-box h4 { font-size: 14px; font-weight: 800; color: var(--brand); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
-.bound-row { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+
+.detail-hero {
+  background: var(--bg-card); border: 1px solid var(--border); border-top: 4px solid var(--detail-color);
+  border-radius: var(--radius-lg); padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+}
+.detail-title { font-size: 18px; font-weight: 900; color: var(--ink-900); margin-bottom: 2px; }
+.detail-sub { font-size: 12px; color: var(--ink-500); margin-bottom: 10px; }
+
+.kpi-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.kpi-box { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+.kpi-box .lbl { font-size: 10.5px; color: var(--ink-500); font-weight: 600; }
+.kpi-box .val { font-size: 14.5px; font-weight: 800; color: var(--ink-900); margin-top: 2px; }
+.kpi-box .val.green { color: var(--brand); }
+
+.section-box {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 13px; margin-bottom: 10px; box-shadow: var(--shadow-sm);
+}
+.section-box h4 {
+  font-size: 13.5px; font-weight: 800; color: var(--brand);
+  margin-bottom: 9px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px;
+}
+
+.bound-row { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; }
 .bound-row:last-child { margin-bottom: 0; }
-.bound-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-.bound-dir { font-size: 13px; font-weight: 800; color: var(--gold); }
-.bound-len { font-size: 12px; font-weight: 800; color: var(--brand); background: var(--brand-light); border: 1px solid var(--brand-border); padding: 1px 9px; border-radius: 99px; }
-.bound-neighbor { font-size: 13px; font-weight: 700; color: var(--ink-900); margin-bottom: 3px; }
-.bound-desc { font-size: 12px; color: var(--ink-500); line-height: 1.55; }
-.kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+.bound-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.bound-dir { font-size: 12.5px; font-weight: 800; color: var(--gold); }
+.bound-len { font-size: 11.5px; font-weight: 800; color: var(--brand); background: var(--brand-soft); border: 1px solid var(--brand-border); padding: 1px 8px; border-radius: 99px; }
+.bound-neighbor { font-size: 12.5px; font-weight: 700; color: var(--ink-900); margin-bottom: 2px; }
+.bound-desc { font-size: 11.5px; color: var(--ink-500); line-height: 1.5; }
+
+.kv-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
 .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
 .kv-k { color: var(--ink-500); font-weight: 600; flex-shrink: 0; }
 .kv-v { color: var(--ink-900); font-weight: 700; text-align: end; }
-.summary-card { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; border-inline-start: 4px solid var(--land-color); box-shadow: var(--shadow-sm); }
-.summary-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-.summary-card-head strong { font-size: 14.5px; color: var(--ink-900); }
-.summary-b { font-size: 12px; color: var(--ink-700); margin-bottom: 4px; line-height: 1.5; }
-.summary-b b { color: var(--ink-900); }
-details.coords-acc { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
-details.coords-acc summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--ink-900); display: flex; justify-content: space-between; align-items: center; list-style: none; }
-.coords-wrap { margin-top: 10px; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
-table.coords-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-table.coords-tbl th, table.coords-tbl td { padding: 6px; text-align: center; border-bottom: 1px solid var(--border); }
-table.coords-tbl th { background: var(--bg-muted); color: var(--ink-700); font-weight: 700; position: sticky; top: 0; }
-table.coords-tbl tr:hover { background: var(--brand-light); cursor: pointer; }
-.sidebar-footer { padding: 10px 14px; background: #ffffff; border-top: 1px solid var(--border); display: flex; gap: 7px; }
-.fbtn { flex: 1; background: var(--bg-subtle); color: var(--ink-900); border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 6px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
-.fbtn:hover { background: var(--brand-light); border-color: var(--brand); color: var(--brand); }
-.map-wrap { flex: 1; position: relative; height: 100%; min-width: 0; }
-#map { width: 100%; height: 100%; background: #e2e8f0; }
-.map-toolbar { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 900; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
-.tgroup { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px; display: flex; gap: 4px; box-shadow: var(--shadow-md); flex-wrap: wrap; }
-.tbtn { background: transparent; color: var(--ink-700); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 5px; }
+
+/* Summary Table Cards */
+.summary-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-inline-start: 4px solid var(--land-color);
+  border-radius: 12px; padding: 11px; margin-bottom: 9px; cursor: pointer;
+}
+.summary-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+.summary-b { font-size: 11.5px; color: var(--ink-700); margin-bottom: 3px; line-height: 1.5; }
+
+/* Coordinates Table */
+details.coords-acc { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 11px 13px; }
+details.coords-acc summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--ink-900); display: flex; justify-content: space-between; list-style: none; }
+.coords-wrap { margin-top: 9px; max-height: 230px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+table.coords-tbl { width: 100%; border-collapse: collapse; font-size: 11px; }
+table.coords-tbl th, table.coords-tbl td { padding: 6px 5px; text-align: center; border-bottom: 1px solid var(--border); color: var(--ink-900); }
+table.coords-tbl th { background: var(--bg-muted); color: var(--ink-700); position: sticky; top: 0; }
+table.coords-tbl tr:hover { background: var(--brand-soft); cursor: pointer; }
+
+/* Footer */
+.panel-footer {
+  padding: 9px 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.fbtn {
+  flex: 1; min-height: 36px;
+  background: var(--bg-card); color: var(--ink-900); border: 1px solid var(--border-strong);
+  border-radius: 9px; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.fbtn:hover { border-color: var(--brand); color: var(--brand); }
+
+/* Floating Map Controls */
+.floating-open-btn {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  inset-inline-start: 14px;
+  z-index: 950;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--bg-glass-strong);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--ink-900);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow-float);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.map-toolbar {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  inset-inline-end: 14px;
+  z-index: 940;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  align-items: flex-end;
+  max-width: calc(100vw - 28px);
+}
+
+.tgroup {
+  background: var(--bg-glass-strong);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+  box-shadow: var(--shadow-float);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.tbtn {
+  min-height: 34px;
+  background: transparent;
+  color: var(--ink-700);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.16s ease;
+}
 .tbtn:hover { background: var(--bg-muted); color: var(--ink-900); }
 .tbtn.active { background: var(--brand); color: #ffffff; border-color: var(--brand); }
-.collapse-btn { position: absolute; top: 14px; inset-inline-start: 14px; z-index: 920; background: rgba(255, 255, 255, 0.96); color: var(--ink-900); border: 1px solid var(--border-strong); border-radius: 10px; padding: 7px 12px; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: var(--shadow-md); display: inline-flex; align-items: center; gap: 6px; }
-.collapse-btn:hover { border-color: var(--brand); color: var(--brand); }
-.measure-banner { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 920; background: #ffffff; color: var(--ink-900); border: 2px solid #f59e0b; border-radius: 12px; padding: 9px 16px; display: none; align-items: center; gap: 12px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-lg); }
-.measure-banner.active { display: flex; }
-.land-label-tooltip { background: rgba(255, 255, 255, 0.96) !important; border: 1.5px solid rgba(15, 23, 42, 0.22) !important; border-radius: 10px !important; color: #0f172a !important; font-family: 'Cairo', sans-serif !important; font-weight: 800 !important; font-size: 12.5px !important; padding: 4px 10px !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important; text-align: center !important; line-height: 1.3 !important; white-space: nowrap !important; }
-.land-label-tooltip::before { display: none !important; }
-.seg-label { background: rgba(15, 23, 42, 0.88); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.6); border-radius: 5px; padding: 1px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-.vertex-dot { width: 20px; height: 20px; border-radius: 50%; background: #ffffff; border: 2.5px solid #0f172a; color: #0f172a; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
-.toast { position: fixed; bottom: 24px; inset-inline-end: 24px; z-index: 2000; background: #047857; color: #ffffff; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 10px; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.22s ease; }
-.toast.show { opacity: 1; transform: translateY(0); }
-@media (max-width: 960px) { .topbar-stats { display: none; } }
-@media (max-width: 780px) {
-  :root { --sidebar-w: 100vw; --header-h: 58px; }
-  .workspace { flex-direction: column-reverse; }
-  .sidebar { width: 100%; height: 48vh; border-inline-end: none; border-top: 2px solid var(--border-strong); }
-  .sidebar.collapsed { height: 0; width: 100%; }
-  .map-wrap { height: 52vh; flex: 1; }
-  .brand-title { font-size: 14px; }
-  .brand-sub { font-size: 11px; }
-  .tbtn { padding: 5px 7px; font-size: 11px; }
+
+/* Measure Banner */
+.measure-banner {
+  position: fixed;
+  bottom: calc(20px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 960;
+  background: var(--bg-glass-strong);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--ink-900);
+  border: 2px solid #f59e0b;
+  border-radius: 13px;
+  padding: 9px 15px;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  box-shadow: var(--shadow-float);
 }
+.measure-banner.active { display: flex; }
+
+/* Map Labels & Neighbor Pins */
+.land-label-tooltip {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1.5px solid rgba(15, 23, 42, 0.22) !important;
+  border-radius: 10px !important;
+  color: #0f172a !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 12px !important;
+  padding: 4px 9px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+}
+.land-label-tooltip::before { display: none !important; }
+
+.neighbor-label {
+  background: rgba(15, 23, 42, 0.84);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transform: translate(-50%, -50%);
+}
+.neighbor-label.natural {
+  background: rgba(180, 83, 9, 0.88);
+  border-color: rgba(253, 230, 138, 0.5);
+  color: #fffbeb;
+}
+
+.seg-label {
+  background: rgba(15, 23, 42, 0.88);
+  color: #fde047;
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vertex-dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #ffffff; border: 2.5px solid #0f172a; color: #0f172a;
+  font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Official Croquis Lightbox Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(2, 6, 23, 0.86);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: none;
+  flex-direction: column;
+  padding: calc(12px + var(--safe-top)) 14px calc(12px + var(--safe-bottom));
+}
+.modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  color: #ffffff;
+  margin-bottom: 10px;
+}
+.modal-title { font-size: 14.5px; font-weight: 800; }
+.modal-actions { display: flex; gap: 6px; }
+
+.modal-stage {
+  flex: 1;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.55);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 12px;
+}
+.modal-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s ease;
+  transform-origin: center center;
+}
+
+.toast {
+  position: fixed;
+  bottom: calc(24px + var(--safe-bottom));
+  inset-inline-end: 20px;
+  z-index: 3500;
+  background: #047857;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 10px 18px;
+  border-radius: 11px;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: all 0.22s ease;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* Mobile (iPhone / Android) Bottom Sheet Architecture */
+@media (max-width: 780px) {
+  .floating-open-btn { display: none !important; }
+  .sheet-handle-bar { display: flex; }
+
+  .glass-panel {
+    top: auto;
+    bottom: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 86dvh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    padding-bottom: var(--safe-bottom);
+    transform: translateY(48%);
+  }
+  .glass-panel.sheet-peek { transform: translateY(calc(100% - 142px - var(--safe-bottom))); }
+  .glass-panel.sheet-half { transform: translateY(44%); }
+  .glass-panel.sheet-full { transform: translateY(0%); }
+  .glass-panel.collapsed { transform: translateY(calc(100% - 142px - var(--safe-bottom))); opacity: 1; pointer-events: auto; }
+
+  .panel-header { padding: 8px 14px 10px; }
+  .owner-title { font-size: 14px; }
+  .stats-strip { margin-top: 7px; }
+  .stat-chip .v { font-size: 12.5px; }
+
+  .map-toolbar {
+    top: calc(10px + var(--safe-top));
+    inset-inline-end: 10px;
+    inset-inline-start: 10px;
+    align-items: center;
+  }
+  .tgroup { justify-content: center; padding: 3px; }
+  .tbtn { min-height: 32px; padding: 4px 7px; font-size: 11px; }
+  .measure-banner { bottom: calc(155px + var(--safe-bottom)); }
+}
+
 @media print {
-  .map-toolbar, .collapse-btn, .sidebar-footer, .topbar-actions { display: none !important; }
-  .sidebar { width: 380px !important; }
+  .map-toolbar, .floating-open-btn, .panel-footer, .hdr-controls { display: none !important; }
+  .glass-panel { position: static; width: 100%; height: auto; box-shadow: none; }
 }
 
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand-area">
-        <div class="brand-icon">🗺️</div>
-        <div class="brand-text">
-          <div class="brand-title" data-i18n="title">أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني</div>
-          <div class="brand-sub" data-i18n="location">قرية الهرة برحرح — محافظة المندق — منطقة الباحة (حدود مساحية حقيقية — إحكام)</div>
+  <div id="map"></div>
+
+  <button class="floating-open-btn" onclick="togglePanel()" data-i18n="openPanel">☰ القائمة</button>
+
+  <aside class="glass-panel" id="glassPanel">
+    <div class="sheet-handle-bar" id="sheetHandleBar" title="اسحب للأعلى أو الأسفل">
+      <div class="sheet-handle"></div>
+    </div>
+
+    <div class="panel-header">
+      <div class="hdr-top">
+        <span class="official-pill"><span class="official-dot"></span><span data-i18n="badge">حدود مساحية حقيقية — إحكام</span></span>
+        <div class="hdr-controls">
+          <button class="icon-btn" onclick="shareLink()" title="مشاركة الرابط">🔗</button>
+          <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="الوضع الليلي / النهاري">🌙</button>
+          <button class="icon-btn" id="langToggle" onclick="toggleLang()">EN</button>
+          <button class="icon-btn" onclick="togglePanel()" title="إخفاء القائمة">✕</button>
         </div>
       </div>
-
-      <div class="topbar-stats">
-        <div class="top-pill"><span data-i18n="totalAreaLbl">الإجمالي:</span> <span class="val">13,730.97 م²</span></div>
-        <div class="top-pill"><span data-i18n="landsLbl">الأراضي:</span> <span class="val">6</span></div>
-        <div class="top-pill"><span data-i18n="ptsLbl">الأركان:</span> <span class="val">107</span></div>
-      </div>
-
-      <div class="topbar-actions">
-        <button class="hdr-btn" onclick="shareLink()" data-i18n="shareBtn">🔗 نسخ الرابط</button>
-        <button class="hdr-btn" id="langToggle" onclick="toggleLang()">EN</button>
-      </div>
-    </header>
-
-    <div class="workspace">
-      <aside class="sidebar" id="sidebar">
-        <div class="nav-bar">
-          <div class="quick-row">
-            <button class="qbtn active" id="btnCluster" onclick="focusCluster()" data-i18n="viewCluster">المجمع (5 متلاصقة)</button>
-            <button class="qbtn" id="btnNorth" onclick="focusLand('1583896')" data-i18n="viewNorth">أم المحالة (1)</button>
-            <button class="qbtn" id="btnAll" onclick="focusAll()" data-i18n="viewAll">عرض الكل (6)</button>
-          </div>
-          <div class="tabs-row">
-            <button class="tab-btn active" id="tabCards" onclick="switchTab('cards')" data-i18n="tabCards">📍 بطاقات الأراضي</button>
-            <button class="tab-btn" id="tabSummary" onclick="switchTab('summary')" data-i18n="tabSummary">📋 جدول الحدود الشامل</button>
-          </div>
-        </div>
-
-        <div class="sidebar-body" id="sidebarBody">
-          <div id="listView">
-            <div class="group-label">
-              <span data-i18n="clusterHeading">المجمع المتلاصق (5 أراضي)</span>
-              <span class="pill">12,724.17 م²</span>
-            </div>
-            <div id="clusterCards"></div>
-
-            <div class="group-label" style="margin-top: 14px;">
-              <span data-i18n="northHeading">الأرض الشمالية (تبعد ~1.1 كم)</span>
-              <span class="pill">1,006.80 م²</span>
-            </div>
-            <div id="northCards"></div>
-          </div>
-
-          <div id="summaryView" style="display:none;"></div>
-          <div id="detailView" class="detail-panel"></div>
-        </div>
-
-        <div class="sidebar-footer">
-          <button class="fbtn" onclick="downloadKML()" data-i18n="dlKml">⬇ ملف KML</button>
-          <button class="fbtn" onclick="downloadGeoJSON()" data-i18n="dlGeo">⬇ GeoJSON</button>
-          <button class="fbtn" onclick="window.print()" data-i18n="print">🖨 طباعة</button>
-        </div>
-      </aside>
-
-      <div class="map-wrap">
-        <button class="collapse-btn" id="collapseBtn" onclick="toggleSidebar()">☰ <span data-i18n="toggleList">القائمة</span></button>
-
-        <div class="map-toolbar">
-          <div class="tgroup" id="basemapGroup">
-            <button class="tbtn active" onclick="setBasemap('hybrid', this)" data-i18n="bmHybrid">🛰 قمر صناعي هجين</button>
-            <button class="tbtn" onclick="setBasemap('sat', this)" data-i18n="bmSat">🌍 قمر صناعي</button>
-            <button class="tbtn" onclick="setBasemap('esri', this)" data-i18n="bmEsri">📡 قمر بديل (Esri)</button>
-            <button class="tbtn" onclick="setBasemap('terrain', this)" data-i18n="bmTerrain">⛰ تضاريس</button>
-          </div>
-          <div class="tgroup">
-            <button class="tbtn active" id="togLabels" onclick="toggleLayer('labels', this)" data-i18n="togLabels">🏷 المسميات</button>
-            <button class="tbtn" id="togLengths" onclick="toggleLayer('lengths', this)" data-i18n="togLengths">📏 أطوال الأضلاع</button>
-            <button class="tbtn" id="togVertices" onclick="toggleLayer('vertices', this)" data-i18n="togVertices">📍 أرقام الأركان</button>
-            <button class="tbtn" id="togMeasure" onclick="toggleMeasure(this)" data-i18n="togMeasure">📐 قياس مسافة</button>
-          </div>
-        </div>
-
-        <div class="measure-banner" id="measureBanner">
-          <span id="measureText">انقر على الخريطة لقياس المسافة</span>
-          <button class="qbtn" style="padding:4px 10px;" onclick="clearMeasure()" data-i18n="clear">مسح</button>
-        </div>
-
-        <div id="map"></div>
+      <div class="owner-title" data-i18n="title">أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني</div>
+      <div class="owner-sub"><span>📍</span><span data-i18n="location">قرية الهرة برحرح — المندق — الباحة</span></div>
+      <div class="stats-strip">
+        <div class="stat-chip"><div class="v">13,730.97</div><div class="l" data-i18n="totalArea">م² إجمالي</div></div>
+        <div class="stat-chip"><div class="v">6</div><div class="l" data-i18n="landsLbl">أراضي</div></div>
+        <div class="stat-chip"><div class="v">107</div><div class="l" data-i18n="ptsLbl">أركان</div></div>
       </div>
     </div>
+
+    <div class="nav-bar">
+      <div class="quick-row">
+        <button class="qbtn active" id="btnCluster" onclick="focusCluster()" data-i18n="viewCluster">المجمع (5)</button>
+        <button class="qbtn" id="btnNorth" onclick="focusLand('1583896')" data-i18n="viewNorth">أم المحالة (1)</button>
+        <button class="qbtn" id="btnAll" onclick="focusAll()" data-i18n="viewAll">عرض الكل (6)</button>
+      </div>
+      <div class="tabs-row">
+        <button class="tab-btn active" id="tabCards" onclick="switchTab('cards')" data-i18n="tabCards">📍 الأراضي</button>
+        <button class="tab-btn" id="tabSummary" onclick="switchTab('summary')" data-i18n="tabSummary">📋 جدول الحدود</button>
+      </div>
+    </div>
+
+    <div class="panel-body" id="panelBody">
+      <div id="listView">
+        <div class="group-label"><span data-i18n="clusterHeading">المجمع المتلاصق (5 أراضي)</span><span class="group-pill">12,724.17 م²</span></div>
+        <div id="clusterCards"></div>
+        <div class="group-label" style="margin-top:12px;"><span data-i18n="northHeading">الأرض الشمالية (تبعد ~1.14 كم)</span><span class="group-pill">1,006.80 م²</span></div>
+        <div id="northCards"></div>
+      </div>
+      <div id="summaryView" style="display:none;"></div>
+      <div id="detailView" class="detail-panel"></div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="fbtn" onclick="downloadKML()" data-i18n="dlKml">⬇ KML</button>
+      <button class="fbtn" onclick="downloadGeoJSON()" data-i18n="dlGeo">⬇ GeoJSON</button>
+      <button class="fbtn" onclick="window.print()" data-i18n="print">🖨 طباعة</button>
+    </div>
+  </aside>
+
+  <div class="map-toolbar">
+    <div class="tgroup" id="basemapGroup">
+      <button class="tbtn active" onclick="setBasemap('hybrid', this)" data-i18n="bmHybrid">🛰 قمر هجين</button>
+      <button class="tbtn" onclick="setBasemap('sat', this)" data-i18n="bmSat">🌍 قمر صافي</button>
+      <button class="tbtn" onclick="setBasemap('esri', this)" data-i18n="bmEsri">📡 Esri</button>
+      <button class="tbtn" onclick="setBasemap('terrain', this)" data-i18n="bmTerrain">⛰ تضاريس</button>
+    </div>
+    <div class="tgroup">
+      <button class="tbtn active" id="togLabels" onclick="toggleLayer('labels', this)" data-i18n="togLabels">🏷 المسميات</button>
+      <button class="tbtn active" id="togNeighbors" onclick="toggleLayer('neighbors', this)" data-i18n="togNeighbors">👥 الجيران</button>
+      <button class="tbtn" id="togLengths" onclick="toggleLayer('lengths', this)" data-i18n="togLengths">📏 الأطوال</button>
+      <button class="tbtn" id="togVertices" onclick="toggleLayer('vertices', this)" data-i18n="togVertices">📍 الأركان</button>
+      <button class="tbtn" id="togMeasure" onclick="toggleMeasure(this)" data-i18n="togMeasure">📐 قياس</button>
+    </div>
   </div>
+
+  <div class="measure-banner" id="measureBanner">
+    <span id="measureText">انقر على الخريطة لقياس المسافة</span>
+    <button class="qbtn" style="min-height:28px; padding:2px 10px;" onclick="clearMeasure()" data-i18n="clear">مسح</button>
+  </div>
+
+  <div class="modal-backdrop" id="croquisModal" onclick="if(event.target===this) closeCroquis()">
+    <div class="modal-bar">
+      <div class="modal-title" id="croquisTitle">الكروكي الرسمي</div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="zoomCroquis(0.35)">＋</button>
+        <button class="icon-btn" onclick="zoomCroquis(-0.35)">－</button>
+        <button class="icon-btn" onclick="closeCroquis()" data-i18n="close">✕ إغلاق</button>
+      </div>
+    </div>
+    <div class="modal-stage">
+      <img id="croquisImg" src="" alt="الكروكي الرسمي" />
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -303,39 +789,55 @@ let measureMode = false;
 let measurePts = [];
 let measureLine = null;
 let measureMarkers = [];
+let croquisZoom = 1;
+let sheetState = 'half'; // peek | half | full
+
+const NEIGHBOR_PINS = [
+  { lat: 20.32262, lon: 41.19608, ar: '👤 ملك محمد حسن العمري', en: 'Mohammed Hassan Al-Amri', kind: 'owner' },
+  { lat: 20.32172, lon: 41.19538, ar: '👤 ملك عطيه علي الصغير الزهراني', en: 'Atiyyah Ali Al-Saghir', kind: 'owner' },
+  { lat: 20.32158, lon: 41.19702, ar: '⛰ أرض جبلية', en: 'Mountainous Land', kind: 'natural' },
+  { lat: 20.32042, lon: 41.19728, ar: '🌊 مجرى السيل', en: 'Wadi / Flood Channel', kind: 'natural' },
+  { lat: 20.33053, lon: 41.19222, ar: '🚶 سبل قدم · علي بن زيد وعلي بن دوس الزهراني', en: 'Footpath · Ali bin Zaid & Ali bin Daws', kind: 'owner' },
+  { lat: 20.33022, lon: 41.19263, ar: '👤 ملك سعيد بن مساعد الزهراني', en: 'Saeed bin Musaed Al-Zahrani', kind: 'owner' },
+  { lat: 20.32986, lon: 41.19234, ar: '👤 ملك أحمد الملان الزهراني', en: 'Ahmed Al-Mallan Al-Zahrani', kind: 'owner' },
+  { lat: 20.33022, lon: 41.19186, ar: '👤 ملك وازع بن زيد الزهراني', en: 'Wazi bin Zaid Al-Zahrani', kind: 'owner' }
+];
 
 const I18N = {
   ar: {
+    badge: 'حدود مساحية حقيقية — إحكام',
     title: 'أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني',
-    location: 'قرية الهرة برحرح — محافظة المندق — منطقة الباحة (حدود مساحية حقيقية — إحكام)',
-    totalAreaLbl: 'الإجمالي:',
-    landsLbl: 'الأراضي:',
-    ptsLbl: 'الأركان:',
-    shareBtn: '🔗 نسخ الرابط',
-    viewAll: 'عرض الكل (6)',
-    viewCluster: 'المجمع (5 متلاصقة)',
+    location: 'قرية الهرة برحرح — المندق — الباحة',
+    totalArea: 'م² إجمالي',
+    landsLbl: 'أراضي',
+    ptsLbl: 'أركان',
+    viewCluster: 'المجمع (5)',
     viewNorth: 'أم المحالة (1)',
-    tabCards: '📍 بطاقات الأراضي',
-    tabSummary: '📋 جدول الحدود الشامل',
+    viewAll: 'عرض الكل (6)',
+    tabCards: '📍 الأراضي',
+    tabSummary: '📋 جدول الحدود',
     clusterHeading: 'المجمع المتلاصق (5 أراضي)',
-    northHeading: 'الأرض الشمالية (تبعد ~1.1 كم)',
-    dlKml: '⬇ ملف KML',
+    northHeading: 'الأرض الشمالية (تبعد ~1.14 كم)',
+    dlKml: '⬇ KML',
     dlGeo: '⬇ GeoJSON',
     print: '🖨 طباعة',
-    toggleList: 'القائمة',
-    bmHybrid: '🛰 قمر صناعي هجين',
-    bmSat: '🌍 قمر صناعي',
-    bmEsri: '📡 قمر بديل (Esri)',
+    openPanel: '☰ القائمة',
+    bmHybrid: '🛰 قمر هجين',
+    bmSat: '🌍 قمر صافي',
+    bmEsri: '📡 Esri',
     bmTerrain: '⛰ تضاريس',
     togLabels: '🏷 المسميات',
-    togLengths: '📏 أطوال الأضلاع',
-    togVertices: '📍 أرقام الأركان',
-    togMeasure: '📐 قياس مسافة',
+    togNeighbors: '👥 الجيران',
+    togLengths: '📏 الأطوال',
+    togVertices: '📍 الأركان',
+    togMeasure: '📐 قياس',
     clear: 'مسح',
-    back: '→ العودة لقائمة الأراضي',
+    back: '→ العودة للقائمة',
     detailsBtn: 'التفاصيل والحدود',
-    gmapsShort: 'خرائط جوجل',
-    reqNo: 'رقم طلب إحكام',
+    croquisBtn: '📄 الكروكي الرسمي',
+    navApple: '🍎 خرائط أبل',
+    navGoogle: '🗺 خرائط جوجل',
+    reqNo: 'طلب إحكام',
     areaOfficial: 'المساحة الرسمية',
     perimeter: 'المحيط الهندسي',
     vertices: 'عدد الأركان',
@@ -346,50 +848,53 @@ const I18N = {
     scale: 'مقياس الرسم',
     date: 'تاريخ الكروكي',
     office: 'المكتب الهندسي',
-    boundsTitle: 'الحدود والأبعاد الحقيقية (من الكروكي الرسمي)',
+    boundsTitle: 'الحدود والأبعاد الحقيقية (الكروكي الرسمي)',
     north: 'شمالاً',
     east: 'شرقاً',
     south: 'جنوباً',
     west: 'غرباً',
-    openGmaps: '🗺 فتح في خرائط جوجل',
     copyCoords: '📋 نسخ الإحداثيات',
     coordsTable: 'جدول إحداثيات الأركان الكامل',
     copied: 'تم النسخ بنجاح',
     linkCopied: 'تم نسخ رابط الخريطة للمشاركة',
-    measureHint: 'انقر على الخريطة لتحديد نقاط القياس',
-    measureDist: 'المسافة الكلية:'
+    measureHint: 'انقر على الخريطة لقياس المسافة',
+    measureDist: 'المسافة الكلية:',
+    close: '✕ إغلاق'
   },
   en: {
+    badge: 'Official Ehkam Survey',
     title: 'Lands of Abdulkarim bin Ali Al-Saghir Al-Zahrani',
-    location: 'Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha (Official Ehkam Survey)',
-    totalAreaLbl: 'Total:',
-    landsLbl: 'Parcels:',
-    ptsLbl: 'Corners:',
-    shareBtn: '🔗 Copy Link',
-    viewAll: 'View All (6)',
+    location: 'Al-Harrah, Barahrah — Al-Mandaq — Al-Baha',
+    totalArea: 'm² Total',
+    landsLbl: 'Parcels',
+    ptsLbl: 'Corners',
     viewCluster: 'Cluster (5)',
     viewNorth: 'Umm Al-Mahalah',
-    tabCards: '📍 Parcel Cards',
-    tabSummary: '📋 All Boundaries',
+    viewAll: 'View All (6)',
+    tabCards: '📍 Parcels',
+    tabSummary: '📋 Boundaries',
     clusterHeading: 'Adjacent Cluster (5 Parcels)',
-    northHeading: 'Northern Parcel (~1.1 km away)',
-    dlKml: '⬇ KML File',
+    northHeading: 'Northern Parcel (~1.14 km)',
+    dlKml: '⬇ KML',
     dlGeo: '⬇ GeoJSON',
     print: '🖨 Print',
-    toggleList: 'Panel',
-    bmHybrid: '🛰 Satellite Hybrid',
+    openPanel: '☰ Panel',
+    bmHybrid: '🛰 Hybrid',
     bmSat: '🌍 Satellite',
-    bmEsri: '📡 قمر بديل (Esri)',
+    bmEsri: '📡 Esri',
     bmTerrain: '⛰ Terrain',
     togLabels: '🏷 Labels',
-    togLengths: '📏 Edge Lengths',
-    togVertices: '📍 Corner IDs',
+    togNeighbors: '👥 Neighbors',
+    togLengths: '📏 Lengths',
+    togVertices: '📍 Corners',
     togMeasure: '📐 Measure',
     clear: 'Clear',
-    back: '← Back to Parcels',
-    detailsBtn: 'Full Details',
-    gmapsShort: 'Google Maps',
-    reqNo: 'Ehkam Request #',
+    back: '← Back to List',
+    detailsBtn: 'Details & Bounds',
+    croquisBtn: '📄 Official Survey',
+    navApple: '🍎 Apple Maps',
+    navGoogle: '🗺 Google Maps',
+    reqNo: 'Ehkam #',
     areaOfficial: 'Official Area',
     perimeter: 'Perimeter',
     vertices: 'Corners',
@@ -405,17 +910,18 @@ const I18N = {
     east: 'East',
     south: 'South',
     west: 'West',
-    openGmaps: '🗺 Open in Google Maps',
-    copyCoords: '📋 Copy Coordinates',
+    copyCoords: '📋 Copy Coords',
     coordsTable: 'Full Corner Coordinates Table',
     copied: 'Copied!',
     linkCopied: 'Share link copied!',
-    measureHint: 'Click on the map to place measurement points',
-    measureDist: 'Total distance:'
+    measureHint: 'Tap map to measure distance',
+    measureDist: 'Total distance:',
+    close: '✕ Close'
   }
 };
 
-const map = L.map('map', { center: [20.3215, 41.1965], zoom: 17, maxZoom: 21, zoomControl: false });
+// Map Init
+const map = L.map('map', { center: [20.3215, 41.1965], zoom: 17, maxZoom: 22, zoomControl: false });
 L.control.zoom({ position: 'bottomleft' }).addTo(map);
 L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
 
@@ -436,17 +942,21 @@ function setBasemap(key, btn) {
 
 const polygonsGroup = L.featureGroup().addTo(map);
 const labelsGroup = L.layerGroup().addTo(map);
+const neighborsGroup = L.layerGroup().addTo(map);
 const lengthsGroup = L.layerGroup();
 const verticesGroup = L.layerGroup();
+const connectorGroup = L.layerGroup();
 const highlightPinGroup = L.layerGroup().addTo(map);
-const layerState = { labels: true, lengths: false, vertices: false };
+const layerState = { labels: true, neighbors: true, lengths: false, vertices: false };
 const polyMap = {};
 
 function buildMapLayers() {
   polygonsGroup.clearLayers();
   labelsGroup.clearLayers();
+  neighborsGroup.clearLayers();
   lengthsGroup.clearLayers();
   verticesGroup.clearLayers();
+  connectorGroup.clearLayers();
 
   LANDS.forEach(land => {
     const latlngs = land.points.map(p => [p.lat, p.lon]);
@@ -489,9 +999,9 @@ function buildMapLayers() {
           iconSize: [20, 20], iconAnchor: [10, 10]
         })
       }).bindPopup(`
-        <div style="font-family:Cairo,sans-serif; direction:rtl; text-align:right; min-width:190px; color:#0f172a;">
-          <div style="font-weight:800; font-size:13.5px; margin-bottom:4px;">${land.name_ar} — ركن P${pt.p}</div>
-          <div style="font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:#334155;">
+        <div style="font-family:Cairo,sans-serif; direction:rtl; text-align:right; min-width:185px; color:#0f172a;">
+          <div style="font-weight:800; font-size:13px; margin-bottom:4px;">${land.name_ar} — ركن P${pt.p}</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#334155;">
             UTM 37N:<br>N: ${pt.N.toFixed(3)}<br>E: ${pt.E.toFixed(3)}<br>
             GPS:<br>${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}
           </div>
@@ -499,13 +1009,40 @@ function buildMapLayers() {
       `).addTo(verticesGroup);
     });
   });
+
+  // Neighbor Pins
+  NEIGHBOR_PINS.forEach(np => {
+    const txt = currentLang === 'ar' ? np.ar : np.en;
+    L.marker([np.lat, np.lon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="neighbor-label ${np.kind}">${txt}</div>`,
+        iconSize: [0, 0]
+      })
+    }).addTo(neighborsGroup);
+  });
+
+  // Distance Connector between Cluster & Umm Al-Mahalah
+  const pCluster = [20.32198, 41.19600];
+  const pNorth = [20.33021, 41.19226];
+  const distM = Math.round(map.distance(pCluster, pNorth));
+  L.polyline([pCluster, pNorth], { color: '#fbbf24', weight: 2.5, dashArray: '8, 8', opacity: 0.9 }).addTo(connectorGroup);
+  L.marker([(pCluster[0] + pNorth[0]) / 2, (pCluster[1] + pNorth[1]) / 2], {
+    interactive: false,
+    icon: L.divIcon({
+      className: '',
+      html: `<div class="neighbor-label natural">↔ ${(distM / 1000).toFixed(2)} km (${distM} m)</div>`,
+      iconSize: [0, 0]
+    })
+  }).addTo(connectorGroup);
 }
 
 function toggleLayer(name, btn) {
   layerState[name] = !layerState[name];
-  const grp = name === 'labels' ? labelsGroup : name === 'lengths' ? lengthsGroup : verticesGroup;
-  if (layerState[name]) { grp.addTo(map); btn.classList.add('active'); }
-  else { map.removeLayer(grp); btn.classList.remove('active'); }
+  const mapGrp = { labels: labelsGroup, neighbors: neighborsGroup, lengths: lengthsGroup, vertices: verticesGroup }[name];
+  if (layerState[name]) { mapGrp.addTo(map); btn.classList.add('active'); }
+  else { map.removeLayer(mapGrp); btn.classList.remove('active'); }
 }
 
 function renderCards() {
@@ -515,7 +1052,7 @@ function renderCards() {
   clusterEl.innerHTML = '';
   northEl.innerHTML = '';
 
-  LANDS.forEach(land => {
+  LANDS.forEach((land, idx) => {
     const card = document.createElement('div');
     card.className = 'land-card' + (selectedId === land.id ? ' selected' : '');
     card.style.setProperty('--land-color', land.color);
@@ -523,17 +1060,16 @@ function renderCards() {
     const type = currentLang === 'ar' ? land.type_ar : land.type_en;
     const acq = currentLang === 'ar' ? land.acquisition : land.acquisition_en;
     const unit = currentLang === 'ar' ? 'م²' : 'm²';
-    const gmaps = `https://www.google.com/maps?q=${land.centroid.lat},${land.centroid.lon}`;
 
     card.innerHTML = `
       <div class="card-top">
-        <div class="card-name"><span class="swatch"></span><span>${name}</span></div>
-        <span class="card-area">${land.area_official.toLocaleString('en-US')} ${unit}</span>
+        <div class="card-name"><span class="swatch"></span><span>${idx + 1}. ${name}</span></div>
+        <span class="area-badge">${land.area_official.toLocaleString('en-US')} ${unit}</span>
       </div>
-      <div class="card-meta">
-        <span class="meta-chip">📄 ${t.reqNo}: <b class="mono">${land.req_formatted}</b></span>
-        <span class="meta-chip">🌿 ${type}</span>
-        <span class="meta-chip">📏 ${land.perimeter} م</span>
+      <div class="chips">
+        <span class="chip">📄 ${t.reqNo}: <b class="mono">${land.req_formatted}</b></span>
+        <span class="chip">🌿 ${type}</span>
+        <span class="chip">📏 ${land.perimeter} م</span>
       </div>
       <div class="card-acq"><b>${t.acq}:</b> ${acq}</div>
       <div class="mini-bounds">
@@ -544,7 +1080,7 @@ function renderCards() {
       </div>
       <div class="card-actions">
         <button class="cbtn primary" onclick="event.stopPropagation(); selectLand('${land.id}', true)">${t.detailsBtn}</button>
-        <a class="cbtn" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation();">🗺 ${t.gmapsShort}</a>
+        <button class="cbtn" onclick="event.stopPropagation(); openCroquis('${land.id}')">${t.croquisBtn}</button>
       </div>
     `;
     card.onclick = () => selectLand(land.id, true);
@@ -558,10 +1094,10 @@ function renderSummary() {
   document.getElementById('summaryView').innerHTML = LANDS.map(land => {
     const name = currentLang === 'ar' ? land.name_ar : land.name_en;
     return `
-      <div class="summary-card" style="--land-color:${land.color}; cursor:pointer;" onclick="selectLand('${land.id}', true)">
-        <div class="summary-card-head">
-          <strong>${name} <span class="mono" style="font-size:11.5px; color:#64748b;">(#${land.req_formatted})</span></strong>
-          <span class="card-area">${land.area_official.toLocaleString('en-US')} م²</span>
+      <div class="summary-card" style="--land-color:${land.color};" onclick="selectLand('${land.id}', true)">
+        <div class="summary-head">
+          <strong>${name} <span class="mono" style="font-size:11px; color:var(--ink-500);">(#${land.req_formatted})</span></strong>
+          <span class="area-badge">${land.area_official.toLocaleString('en-US')} م²</span>
         </div>
         <div class="summary-b"><b>⬆ ${t.north} (${land.bounds.north.length}):</b> ${land.bounds.north.neighbor}</div>
         <div class="summary-b"><b>➡ ${t.east} (${land.bounds.east.length}):</b> ${land.bounds.east.neighbor}</div>
@@ -579,12 +1115,13 @@ function switchTab(tab) {
   document.getElementById('detailView').classList.remove('active');
   document.getElementById('listView').style.display = tab === 'cards' ? 'block' : 'none';
   document.getElementById('summaryView').style.display = tab === 'summary' ? 'block' : 'none';
-  document.getElementById('sidebarBody').scrollTop = 0;
+  document.getElementById('panelBody').scrollTop = 0;
 }
 
 function selectLand(id, zoomTo = true) {
   selectedId = id;
   highlightPinGroup.clearLayers();
+  map.removeLayer(connectorGroup);
   LANDS.forEach(l => {
     const poly = polyMap[l.id];
     if (l.id === id) { poly.setStyle({ weight: 5, fillOpacity: 0.44 }); poly.bringToFront(); }
@@ -592,12 +1129,13 @@ function selectLand(id, zoomTo = true) {
   });
   const land = LANDS.find(l => l.id === id);
   if (!land) return;
-  if (zoomTo) map.flyToBounds(polyMap[id].getBounds().pad(0.42), { duration: 0.8, maxZoom: 19 });
+  if (zoomTo) map.flyToBounds(polyMap[id].getBounds().pad(0.45), { duration: 0.75, maxZoom: 19 });
   renderDetail(land);
   document.getElementById('listView').style.display = 'none';
   document.getElementById('summaryView').style.display = 'none';
   document.getElementById('detailView').classList.add('active');
-  document.getElementById('sidebarBody').scrollTop = 0;
+  document.getElementById('panelBody').scrollTop = 0;
+  if (window.innerWidth <= 780) setSheetState('half');
   if (id === '1583896') setActiveQuick('btnNorth');
 }
 
@@ -617,7 +1155,8 @@ function renderDetail(land) {
   const acq = currentLang === 'ar' ? land.acquisition : land.acquisition_en;
   const unit = currentLang === 'ar' ? 'م²' : 'm²';
   const mUnit = currentLang === 'ar' ? 'م' : 'm';
-  const gmapsUrl = `https://www.google.com/maps?q=${land.centroid.lat},${land.centroid.lon}`;
+  const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${land.centroid.lat},${land.centroid.lon}`;
+  const appleUrl = `https://maps.apple.com/?daddr=${land.centroid.lat},${land.centroid.lon}&t=h`;
 
   const rowsHtml = land.points.map(pt => `
     <tr onclick="pingPoint(${pt.lat}, ${pt.lon}, 'P${pt.p}', '${land.color}')">
@@ -632,16 +1171,20 @@ function renderDetail(land) {
     <button class="back-btn" onclick="backToList()">${t.back}</button>
     <div class="detail-hero" style="--detail-color:${land.color};">
       <div class="detail-title">${name}</div>
-      <div class="detail-sub">${t.reqNo}: <b class="mono" style="color:#0f172a;">${land.req_formatted}</b> · ${type}</div>
+      <div class="detail-sub">${t.reqNo}: <b class="mono" style="color:var(--ink-900);">${land.req_formatted}</b> · ${type}</div>
       <div class="kpi-2x2">
-        <div class="kpi-box"><div class="kpi-box-lbl">${t.areaOfficial}</div><div class="kpi-box-val green">${land.area_official.toLocaleString('en-US')} ${unit}</div></div>
-        <div class="kpi-box"><div class="kpi-box-lbl">${t.perimeter}</div><div class="kpi-box-val">${land.perimeter.toLocaleString('en-US')} ${mUnit}</div></div>
-        <div class="kpi-box"><div class="kpi-box-lbl">${t.vertices}</div><div class="kpi-box-val">${land.points.length}</div></div>
-        <div class="kpi-box"><div class="kpi-box-lbl">GPS</div><div class="kpi-box-val mono" style="font-size:12px;">${land.centroid.lat.toFixed(5)}, ${land.centroid.lon.toFixed(5)}</div></div>
+        <div class="kpi-box"><div class="lbl">${t.areaOfficial}</div><div class="val green">${land.area_official.toLocaleString('en-US')} ${unit}</div></div>
+        <div class="kpi-box"><div class="lbl">${t.perimeter}</div><div class="val">${land.perimeter.toLocaleString('en-US')} ${mUnit}</div></div>
+        <div class="kpi-box"><div class="lbl">${t.vertices}</div><div class="val">${land.points.length}</div></div>
+        <div class="kpi-box"><div class="lbl">GPS</div><div class="val mono" style="font-size:11.5px;">${land.centroid.lat.toFixed(5)}, ${land.centroid.lon.toFixed(5)}</div></div>
       </div>
-      <div class="card-actions" style="margin-top:12px;">
-        <a class="cbtn primary" href="${gmapsUrl}" target="_blank" rel="noopener">${t.openGmaps}</a>
+      <div class="card-actions" style="margin-top:10px;">
+        <button class="cbtn primary" onclick="openCroquis('${land.id}')">${t.croquisBtn}</button>
         <button class="cbtn" onclick="copyText('${land.centroid.lat}, ${land.centroid.lon}')">${t.copyCoords}</button>
+      </div>
+      <div class="card-actions" style="margin-top:6px;">
+        <a class="cbtn" href="${gmapsUrl}" target="_blank" rel="noopener">${t.navGoogle}</a>
+        <a class="cbtn" href="${appleUrl}" target="_blank" rel="noopener">${t.navApple}</a>
       </div>
     </div>
 
@@ -675,23 +1218,46 @@ function renderDetail(land) {
   `;
 }
 
+// Official Croquis Lightbox
+function openCroquis(id) {
+  const land = LANDS.find(l => l.id === id);
+  if (!land) return;
+  croquisZoom = 1;
+  const img = document.getElementById('croquisImg');
+  const localSrc = `croquis/${id}.jpg`;
+  const remoteSrc = `https://ali-dynamics.github.io/baha-lands-v9/m/k8r4x9v2p7n5q3/croquis/${id}.jpg`;
+  img.onerror = () => { if (img.src !== remoteSrc) img.src = remoteSrc; };
+  img.src = window.location.protocol === 'file:' ? remoteSrc : localSrc;
+  img.style.transform = 'scale(1)';
+  document.getElementById('croquisTitle').textContent = `${currentLang === 'ar' ? land.name_ar : land.name_en} — ${I18N[currentLang].croquisBtn} (#${land.req_formatted})`;
+  document.getElementById('croquisModal').classList.add('open');
+}
+function closeCroquis() { document.getElementById('croquisModal').classList.remove('open'); }
+function zoomCroquis(delta) {
+  croquisZoom = Math.min(3.2, Math.max(0.7, croquisZoom + delta));
+  document.getElementById('croquisImg').style.transform = `scale(${croquisZoom})`;
+}
+
 function pingPoint(lat, lon, label, color) {
   highlightPinGroup.clearLayers();
   L.circleMarker([lat, lon], { radius: 9, color: '#0f172a', weight: 2.5, fillColor: color, fillOpacity: 1 })
     .bindTooltip(label, { permanent: true, direction: 'top' }).addTo(highlightPinGroup);
   map.flyTo([lat, lon], 20, { duration: 0.6 });
+  if (window.innerWidth <= 780) setSheetState('peek');
 }
 
 function focusAll() {
   backToList();
-  map.flyToBounds(polygonsGroup.getBounds().pad(0.18), { duration: 0.9 });
+  connectorGroup.addTo(map);
+  map.flyToBounds(polygonsGroup.getBounds().pad(0.18), { duration: 0.85 });
   setActiveQuick('btnAll');
 }
 
 function focusCluster() {
   backToList();
+  map.removeLayer(connectorGroup);
   const group = L.featureGroup(LANDS.filter(l => l.group === 'cluster').map(l => polyMap[l.id]));
-  map.flyToBounds(group.getBounds().pad(0.22), { duration: 0.9, maxZoom: 18 });
+  map.flyToBounds(group.getBounds().pad(0.24), { duration: 0.85, maxZoom: 18 });
   setActiveQuick('btnCluster');
 }
 
@@ -703,13 +1269,17 @@ function setActiveQuick(id) {
   if (el) el.classList.add('active');
 }
 
+// Measure Tool
 function toggleMeasure(btn) {
   measureMode = !measureMode;
   btn.classList.toggle('active', measureMode);
   document.getElementById('measureBanner').classList.toggle('active', measureMode);
   map.getContainer().style.cursor = measureMode ? 'crosshair' : '';
   if (!measureMode) clearMeasure();
-  else updateMeasureText();
+  else {
+    updateMeasureText();
+    if (window.innerWidth <= 780) setSheetState('peek');
+  }
 }
 
 function clearMeasure() {
@@ -739,11 +1309,48 @@ map.on('click', (e) => {
   updateMeasureText();
 });
 
-function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('collapsed');
-  setTimeout(() => map.invalidateSize(), 300);
+// Panel & Mobile Bottom Sheet
+function togglePanel() {
+  const p = document.getElementById('glassPanel');
+  if (window.innerWidth <= 780) {
+    setSheetState(sheetState === 'peek' ? 'half' : 'peek');
+  } else {
+    p.classList.toggle('collapsed');
+  }
 }
 
+function setSheetState(state) {
+  sheetState = state;
+  const p = document.getElementById('glassPanel');
+  p.classList.remove('sheet-peek', 'sheet-half', 'sheet-full', 'collapsed');
+  p.classList.add('sheet-' + state);
+}
+
+// Touch swipe on mobile handle
+(function initMobileSheet() {
+  const bar = document.getElementById('sheetHandleBar');
+  let startY = 0;
+  bar.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; }, { passive: true });
+  bar.addEventListener('touchend', (e) => {
+    const dy = e.changedTouches[0].clientY - startY;
+    if (dy < -35) setSheetState(sheetState === 'peek' ? 'half' : 'full');
+    else if (dy > 35) setSheetState(sheetState === 'full' ? 'half' : 'peek');
+    else setSheetState(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek');
+  });
+  bar.addEventListener('click', () => {
+    setSheetState(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek');
+  });
+})();
+
+// Theme Toggle (Light / Dark)
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+}
+
+// Language Toggle
 function toggleLang() {
   currentLang = currentLang === 'ar' ? 'en' : 'ar';
   document.documentElement.lang = currentLang;
@@ -756,6 +1363,7 @@ function toggleLang() {
   });
   buildMapLayers();
   if (layerState.labels) labelsGroup.addTo(map);
+  if (layerState.neighbors) neighborsGroup.addTo(map);
   if (layerState.lengths) lengthsGroup.addTo(map);
   if (layerState.vertices) verticesGroup.addTo(map);
   renderCards();
@@ -767,6 +1375,19 @@ function toggleLang() {
   updateMeasureText();
 }
 
+// Native Share (iOS / iPadOS / Android) + Clipboard Fallback (Windows)
+async function shareLink() {
+  const shareData = {
+    title: I18N[currentLang].title,
+    text: I18N[currentLang].location,
+    url: window.location.href
+  };
+  if (navigator.share) {
+    try { await navigator.share(shareData); return; } catch (e) {}
+  }
+  navigator.clipboard.writeText(window.location.href).then(() => showToast(I18N[currentLang].linkCopied));
+}
+
 function downloadFile(filename, content, mime) {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -775,48 +1396,42 @@ function downloadFile(filename, content, mime) {
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
-
 function downloadKML() { downloadFile('اراضي_عبدالكريم_الصغير_الحدود_الحقيقية.kml', KML_RAW, 'application/vnd.google-earth.kml+xml;charset=utf-8'); }
-
 function downloadGeoJSON() {
   const fc = {
     type: 'FeatureCollection',
     features: LANDS.map(l => ({
       type: 'Feature',
-      properties: {
-        id: l.id, name_ar: l.name_ar, name_en: l.name_en, owner: l.owner, location: l.location,
-        type: l.type_ar, area_m2: l.area_official, perimeter_m: l.perimeter,
-        acquisition: l.acquisition, survey_date: l.survey_date, bounds: l.bounds
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: [[...l.points.map(p => [p.lon, p.lat]), [l.points[0].lon, l.points[0].lat]]]
-      }
+      properties: { id: l.id, name_ar: l.name_ar, name_en: l.name_en, owner: l.owner, location: l.location, type: l.type_ar, area_m2: l.area_official, perimeter_m: l.perimeter, acquisition: l.acquisition, survey_date: l.survey_date, bounds: l.bounds },
+      geometry: { type: 'Polygon', coordinates: [[...l.points.map(p => [p.lon, p.lat]), [l.points[0].lon, l.points[0].lat]]] }
     }))
   };
   downloadFile('اراضي_عبدالكريم_الصغير_الحدود_الحقيقية.geojson', JSON.stringify(fc, null, 2), 'application/geo+json;charset=utf-8');
 }
-
-function copyText(txt) {
-  navigator.clipboard.writeText(txt).then(() => showToast(I18N[currentLang].copied));
-}
-
-function shareLink() {
-  navigator.clipboard.writeText(window.location.href).then(() => showToast(I18N[currentLang].linkCopied));
-}
-
+function copyText(txt) { navigator.clipboard.writeText(txt).then(() => showToast(I18N[currentLang].copied)); }
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
+  el.textContent = msg; el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2200);
 }
+
+// Desktop Keyboard Shortcuts (1-6, M, L, V, N, Esc)
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Escape') { closeCroquis(); if (selectedId) backToList(); }
+  else if (e.key >= '1' && e.key <= '6') { const l = LANDS[parseInt(e.key) - 1]; if (l) selectLand(l.id, true); }
+  else if (e.key.toLowerCase() === 'm') toggleMeasure(document.getElementById('togMeasure'));
+  else if (e.key.toLowerCase() === 'l') toggleLayer('lengths', document.getElementById('togLengths'));
+  else if (e.key.toLowerCase() === 'v') toggleLayer('vertices', document.getElementById('togVertices'));
+  else if (e.key.toLowerCase() === 'n') toggleLayer('neighbors', document.getElementById('togNeighbors'));
+});
 
 buildMapLayers();
 renderCards();
 renderSummary();
 const clusterGroup = L.featureGroup(LANDS.filter(l => l.group === 'cluster').map(l => polyMap[l.id]));
-map.fitBounds(clusterGroup.getBounds().pad(0.22), { maxZoom: 18 });
+map.fitBounds(clusterGroup.getBounds().pad(0.24), { maxZoom: 18 });
+if (window.innerWidth <= 780) setSheetState('half');
 
   </script>
 </body>
