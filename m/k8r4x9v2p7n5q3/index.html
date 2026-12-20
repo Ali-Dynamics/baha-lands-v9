@@ -526,6 +526,31 @@ table.coords-tbl tr:hover { background: var(--brand-soft); cursor: pointer; }
   border-color: rgba(253, 186, 116, 0.9) !important;
 }
 
+
+/* Parallel & Glued Boundary Neighbor Labels (Survey Style) */
+.edge-neighbor-label {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: 'Cairo', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 6px;
+  padding: 1px 7px;
+  letter-spacing: 0.1px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+  transform-origin: center center;
+}
+.edge-neighbor-label.natural {
+  background: rgba(120, 53, 15, 0.78);
+  border-color: rgba(253, 230, 138, 0.65);
+  color: #fef3c7;
+}
+
   </style>
 </head>
 <body>
@@ -729,17 +754,7 @@ let sheetState = 'peek';
 
 const TOTAL_OWN_AREA = 13730.97;
 
-const NEIGHBOR_PINS = [
-  { lat: 20.32278, lon: 41.19608, ar: '👤 محمد حسن العمري', en: 'Mohammed Hassan Al-Amri', kind: 'owner' },
-  { lat: 20.32185, lon: 41.19518, ar: '👤 عطيه علي الصغير (أرض مجاورة)', en: 'Atiyyah Ali Al-Saghir (Adjacent)', kind: 'owner' },
-  { lat: 20.32075, lon: 41.19528, ar: '👤 ورثة فاطمة عبدالرحمن الزهراني', en: 'Heirs of Fatimah Al-Zahrani', kind: 'owner' },
-  { lat: 20.32165, lon: 41.19722, ar: '⛰ أرض جبلية', en: 'Mountainous Land', kind: 'natural' },
-  { lat: 20.32030, lon: 41.19738, ar: '🌊 مجرى السيل', en: 'Flood Channel (Wadi)', kind: 'natural' },
-  { lat: 20.33055, lon: 41.19222, ar: '🚶 سبل قدم · علي بن زيد وعلي بن دوس الزهراني', en: 'Footpath · Ali bin Zaid & Ali bin Daws', kind: 'owner' },
-  { lat: 20.33022, lon: 41.19266, ar: '👤 سعيد بن مساعد الزهراني', en: 'Saeed bin Musaed Al-Zahrani', kind: 'owner' },
-  { lat: 20.32984, lon: 41.19234, ar: '👤 أحمد الملان الزهراني', en: 'Ahmed Al-Mallan Al-Zahrani', kind: 'owner' },
-  { lat: 20.33022, lon: 41.19184, ar: '👤 وازع بن زيد الزهراني', en: 'Wazi bin Zaid Al-Zahrani', kind: 'owner' }
-];
+const NEIGHBOR_PINS = [{"lat": 20.3224766, "lon": 41.1959499, "angle": 0.6, "ar": "ملك محمد حسن العمري", "en": "Mohammed Hassan Al-Amri", "kind": "owner"}, {"lat": 20.3223383, "lon": 41.1961799, "angle": 67.4, "ar": "ملك محمد حسن العمري", "en": "Mohammed Hassan Al-Amri", "kind": "owner"}, {"lat": 20.3221235, "lon": 41.1963307, "angle": 45.6, "ar": "أرض جبلية", "en": "Mountainous Land", "kind": "natural"}, {"lat": 20.3221026, "lon": 41.1957742, "angle": 82.3, "ar": "ملك عطيه علي عبدالله الصغير الزهراني", "en": "Atiyyah Ali Al-Saghir", "kind": "owner"}, {"lat": 20.3217871, "lon": 41.1965726, "angle": 61.2, "ar": "أرض جبلية", "en": "Mountainous Land", "kind": "natural"}, {"lat": 20.3213269, "lon": 41.1961492, "angle": 81.4, "ar": "ملك عطيه علي الصغير", "en": "Atiyyah Ali Al-Saghir", "kind": "owner"}, {"lat": 20.3214196, "lon": 41.1968911, "angle": 39.2, "ar": "أرض جبلية", "en": "Mountainous Land", "kind": "natural"}, {"lat": 20.3210368, "lon": 41.197281, "angle": 51.2, "ar": "أرض جبلية", "en": "Mountainous Land", "kind": "natural"}, {"lat": 20.3206709, "lon": 41.1973145, "angle": -37.2, "ar": "مجرى السيل", "en": "Flood Channel (Wadi)", "kind": "natural"}, {"lat": 20.3207777, "lon": 41.1959127, "angle": 62.3, "ar": "ملك ورثة فاطمة عبدالرحمن الزهراني", "en": "Heirs of Fatimah Al-Zahrani", "kind": "owner"}, {"lat": 20.3207638, "lon": 41.1962878, "angle": -51.8, "ar": "أرض جبلية", "en": "Mountainous Land", "kind": "natural"}, {"lat": 20.3304829, "lon": 41.1921284, "angle": -7.4, "ar": "سبل قدم · ملك علي بن زيد وعلي بن دوس الزهراني", "en": "Footpath · Ali bin Zaid & Ali bin Daws", "kind": "owner"}, {"lat": 20.3302307, "lon": 41.1923688, "angle": 66.0, "ar": "ملك سعيد بن مساعد الزهراني", "en": "Saeed bin Musaed Al-Zahrani", "kind": "owner"}, {"lat": 20.3299431, "lon": 41.1923482, "angle": -0.8, "ar": "ملك أحمد الملان الزهراني", "en": "Ahmed Al-Mallan Al-Zahrani", "kind": "owner"}, {"lat": 20.3301934, "lon": 41.1921149, "angle": 66.5, "ar": "ملك وازع بن زيد الزهراني", "en": "Wazi bin Zaid Al-Zahrani", "kind": "owner"}];
 
 const I18N = {
   ar: {
@@ -1026,7 +1041,15 @@ function buildMapLayers() {
 
   NEIGHBOR_PINS.forEach(np => {
     const txt = currentLang === 'ar' ? np.ar : np.en;
-    L.marker([np.lat, np.lon], { interactive: false, icon: L.divIcon({ className: '', html: `<div class="neighbor-pin ${np.kind}">${txt}</div>`, iconSize: [0, 0] }) }).addTo(neighborPinsGroup);
+    const deg = np.angle || 0;
+    L.marker([np.lat, np.lon], {
+      interactive: false,
+      icon: L.divIcon({
+        className: '',
+        html: `<div class="edge-neighbor-label ${np.kind}" style="transform: translate(-50%, -50%) rotate(${deg}deg);">${txt}</div>`,
+        iconSize: [0, 0]
+      })
+    }).addTo(neighborPinsGroup);
   });
 
   const pCluster = [20.32198, 41.19600], pNorth = [20.33021, 41.19226];
