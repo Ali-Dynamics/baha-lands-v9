@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <title>خريطة أراضي عبدالكريم بن علي الصغير الزهراني — الباحة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+:root {
+  --bg-page: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --ink-900: #0f172a;
+  --ink-700: #334155;
+  --ink-500: #64748b;
+  --brand: #047857;
+  --brand-light: #ecfdf5;
+  --brand-border: #a7f3d0;
+  --gold: #b45309;
+  --sidebar-w: 440px;
+  --header-h: 64px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; width: 100%;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-page); color: var(--ink-900); overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: 'IBM Plex Mono', monospace; direction: ltr; unicode-bidi: isolate; }
+.app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+.topbar {
+  height: var(--header-h);
+  background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #065f46 100%);
+  color: #ffffff; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; gap: 14px; box-shadow: 0 4px 16px rgba(6, 78, 59, 0.25);
+  z-index: 1100; flex-shrink: 0;
+}
+.brand-area { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+}
+.brand-text { min-width: 0; }
+.brand-title { font-size: 16.5px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.brand-sub { font-size: 12px; color: #d1fae5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-stats { display: flex; align-items: center; gap: 10px; }
+.top-pill {
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px; padding: 5px 12px; display: flex; align-items: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; color: #ffffff; white-space: nowrap;
+}
+.top-pill span.val { color: #fde68a; font-weight: 800; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.hdr-btn {
+  background: rgba(255, 255, 255, 0.15); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9px; padding: 6px 12px; font-family: inherit; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px;
+}
+.hdr-btn:hover { background: rgba(255, 255, 255, 0.26); }
+.workspace { flex: 1; display: flex; min-height: 0; position: relative; }
+.sidebar {
+  width: var(--sidebar-w); height: 100%; background: var(--bg-surface);
+  border-inline-end: 1px solid var(--border); display: flex; flex-direction: column;
+  z-index: 950; box-shadow: var(--shadow-md); flex-shrink: 0; transition: width 0.28s ease;
+}
+.sidebar.collapsed { width: 0; overflow: hidden; border-inline-end: none; }
+.nav-bar { padding: 12px 14px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px; }
+.quick-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.qbtn {
+  background: #ffffff; color: var(--ink-700); border: 1px solid var(--border-strong);
+  border-radius: 9px; padding: 7px 6px; font-family: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.18s ease; text-align: center;
+}
+.qbtn:hover { border-color: var(--brand); color: var(--brand); }
+.qbtn.active { background: var(--brand); border-color: var(--brand); color: #ffffff; box-shadow: 0 3px 10px rgba(4, 120, 87, 0.25); }
+.tabs-row { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8f0; padding: 3px; border-radius: 10px; gap: 3px; }
+.tab-btn { border: none; background: transparent; color: var(--ink-700); font-family: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: all 0.18s ease; }
+.tab-btn.active { background: #ffffff; color: var(--brand); box-shadow: var(--shadow-sm); }
+.sidebar-body { flex: 1; overflow-y: auto; padding: 14px; background: var(--bg-subtle); }
+.sidebar-body::-webkit-scrollbar { width: 6px; }
+.sidebar-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+.group-label { font-size: 12px; font-weight: 800; color: var(--ink-500); margin: 2px 4px 10px; display: flex; align-items: center; justify-content: space-between; }
+.group-label .pill { background: var(--brand-light); color: var(--brand); border: 1px solid var(--brand-border); padding: 1px 8px; border-radius: 99px; font-size: 11px; }
+.land-card {
+  background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px;
+  margin-bottom: 11px; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.land-card::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 5px; background: var(--land-color); }
+.land-card:hover { border-color: var(--land-color); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09); }
+.land-card.selected { border-color: var(--land-color); box-shadow: 0 0 0 2px var(--land-color), 0 10px 24px rgba(15, 23, 42, 0.12); }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.card-name { font-size: 15.5px; font-weight: 800; color: var(--ink-900); display: flex; align-items: center; gap: 8px; }
+.swatch { width: 12px; height: 12px; border-radius: 4px; background: var(--land-color); flex-shrink: 0; }
+.card-area { font-size: 13px; font-weight: 800; color: var(--brand); background: var(--brand-light); border: 1px solid var(--brand-border); padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
+.card-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }
+.meta-chip { font-size: 11.5px; font-weight: 600; color: var(--ink-700); background: var(--bg-muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 7px; }
+.card-acq { font-size: 12px; color: var(--ink-500); margin-bottom: 9px; line-height: 1.45; }
+.mini-bounds { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; margin-bottom: 9px; font-size: 11.5px; }
+.mb-item { display: flex; justify-content: space-between; gap: 4px; color: var(--ink-700); }
+.mb-item strong { color: var(--ink-900); }
+.mb-item span.len { color: var(--brand); font-weight: 700; }
+.card-actions { display: flex; gap: 7px; }
+.cbtn {
+  flex: 1; text-align: center; padding: 7px 8px; border-radius: 8px; font-family: inherit;
+  font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+  border: 1px solid var(--border-strong); background: #ffffff; color: var(--ink-900); transition: all 0.16s ease;
+}
+.cbtn:hover { background: var(--bg-muted); border-color: var(--brand); color: var(--brand); }
+.cbtn.primary { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+.cbtn.primary:hover { background: #065f46; color: #ffffff; }
+.detail-panel { display: none; }
+.detail-panel.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.back-btn {
+  display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: var(--ink-900);
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 7px 14px; font-family: inherit;
+  font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+}
+.back-btn:hover { border-color: var(--brand); color: var(--brand); }
+.detail-hero { background: #ffffff; border: 1px solid var(--border); border-top: 4px solid var(--detail-color); border-radius: 14px; padding: 15px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.detail-title { font-size: 19px; font-weight: 900; color: var(--ink-900); margin-bottom: 3px; }
+.detail-sub { font-size: 12.5px; color: var(--ink-500); margin-bottom: 12px; }
+.kpi-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kpi-box { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+.kpi-box-lbl { font-size: 11px; color: var(--ink-500); font-weight: 600; }
+.kpi-box-val { font-size: 15px; font-weight: 800; color: var(--ink-900); margin-top: 2px; }
+.kpi-box-val.green { color: var(--brand); }
+.section-box { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.section-box h4 { font-size: 14px; font-weight: 800; color: var(--brand); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 7px; }
+.bound-row { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+.bound-row:last-child { margin-bottom: 0; }
+.bound-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.bound-dir { font-size: 13px; font-weight: 800; color: var(--gold); }
+.bound-len { font-size: 12px; font-weight: 800; color: var(--brand); background: var(--brand-light); border: 1px solid var(--brand-border); padding: 1px 9px; border-radius: 99px; }
+.bound-neighbor { font-size: 13px; font-weight: 700; color: var(--ink-900); margin-bottom: 3px; }
+.bound-desc { font-size: 12px; color: var(--ink-500); line-height: 1.55; }
+.kv-row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 12.5px; }
+.kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+.kv-k { color: var(--ink-500); font-weight: 600; flex-shrink: 0; }
+.kv-v { color: var(--ink-900); font-weight: 700; text-align: end; }
+.summary-card { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; border-inline-start: 4px solid var(--land-color); box-shadow: var(--shadow-sm); }
+.summary-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.summary-card-head strong { font-size: 14.5px; color: var(--ink-900); }
+.summary-b { font-size: 12px; color: var(--ink-700); margin-bottom: 4px; line-height: 1.5; }
+.summary-b b { color: var(--ink-900); }
+details.coords-acc { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
+details.coords-acc summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--ink-900); display: flex; justify-content: space-between; align-items: center; list-style: none; }
+.coords-wrap { margin-top: 10px; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+table.coords-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+table.coords-tbl th, table.coords-tbl td { padding: 6px; text-align: center; border-bottom: 1px solid var(--border); }
+table.coords-tbl th { background: var(--bg-muted); color: var(--ink-700); font-weight: 700; position: sticky; top: 0; }
+table.coords-tbl tr:hover { background: var(--brand-light); cursor: pointer; }
+.sidebar-footer { padding: 10px 14px; background: #ffffff; border-top: 1px solid var(--border); display: flex; gap: 7px; }
+.fbtn { flex: 1; background: var(--bg-subtle); color: var(--ink-900); border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 6px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.18s ease; }
+.fbtn:hover { background: var(--brand-light); border-color: var(--brand); color: var(--brand); }
+.map-wrap { flex: 1; position: relative; height: 100%; min-width: 0; }
+#map { width: 100%; height: 100%; background: #e2e8f0; }
+.map-toolbar { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 900; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.tgroup { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border: 1px solid var(--border-strong); border-radius: 12px; padding: 5px; display: flex; gap: 4px; box-shadow: var(--shadow-md); flex-wrap: wrap; }
+.tbtn { background: transparent; color: var(--ink-700); border: 1px solid transparent; border-radius: 8px; padding: 6px 10px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.16s ease; display: inline-flex; align-items: center; gap: 5px; }
+.tbtn:hover { background: var(--bg-muted); color: var(--ink-900); }
+.tbtn.active { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+.collapse-btn { position: absolute; top: 14px; inset-inline-start: 14px; z-index: 920; background: rgba(255, 255, 255, 0.96); color: var(--ink-900); border: 1px solid var(--border-strong); border-radius: 10px; padding: 7px 12px; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: var(--shadow-md); display: inline-flex; align-items: center; gap: 6px; }
+.collapse-btn:hover { border-color: var(--brand); color: var(--brand); }
+.measure-banner { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 920; background: #ffffff; color: var(--ink-900); border: 2px solid #f59e0b; border-radius: 12px; padding: 9px 16px; display: none; align-items: center; gap: 12px; font-size: 13px; font-weight: 800; box-shadow: var(--shadow-lg); }
+.measure-banner.active { display: flex; }
+.land-label-tooltip { background: rgba(255, 255, 255, 0.96) !important; border: 1.5px solid rgba(15, 23, 42, 0.22) !important; border-radius: 10px !important; color: #0f172a !important; font-family: 'Cairo', sans-serif !important; font-weight: 800 !important; font-size: 12.5px !important; padding: 4px 10px !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important; text-align: center !important; line-height: 1.3 !important; white-space: nowrap !important; }
+.land-label-tooltip::before { display: none !important; }
+.seg-label { background: rgba(15, 23, 42, 0.88); color: #fde047; border: 1px solid rgba(253, 224, 71, 0.6); border-radius: 5px; padding: 1px 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.vertex-dot { width: 20px; height: 20px; border-radius: 50%; background: #ffffff; border: 2.5px solid #0f172a; color: #0f172a; font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.toast { position: fixed; bottom: 24px; inset-inline-end: 24px; z-index: 2000; background: #047857; color: #ffffff; font-weight: 700; font-size: 13px; padding: 10px 18px; border-radius: 10px; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(10px); pointer-events: none; transition: all 0.22s ease; }
+.toast.show { opacity: 1; transform: translateY(0); }
+@media (max-width: 960px) { .topbar-stats { display: none; } }
+@media (max-width: 780px) {
+  :root { --sidebar-w: 100vw; --header-h: 58px; }
+  .workspace { flex-direction: column-reverse; }
+  .sidebar { width: 100%; height: 48vh; border-inline-end: none; border-top: 2px solid var(--border-strong); }
+  .sidebar.collapsed { height: 0; width: 100%; }
+  .map-wrap { height: 52vh; flex: 1; }
+  .brand-title { font-size: 14px; }
+  .brand-sub { font-size: 11px; }
+  .tbtn { padding: 5px 7px; font-size: 11px; }
+}
+@media print {
+  .map-toolbar, .collapse-btn, .sidebar-footer, .topbar-actions { display: none !important; }
+  .sidebar { width: 380px !important; }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-area">
+        <div class="brand-icon">🗺️</div>
+        <div class="brand-text">
+          <div class="brand-title" data-i18n="title">أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني</div>
+          <div class="brand-sub" data-i18n="location">قرية الهرة برحرح — محافظة المندق — منطقة الباحة (حدود مساحية حقيقية — إحكام)</div>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="top-pill"><span data-i18n="totalAreaLbl">الإجمالي:</span> <span class="val">13,730.97 م²</span></div>
+        <div class="top-pill"><span data-i18n="landsLbl">الأراضي:</span> <span class="val">6</span></div>
+        <div class="top-pill"><span data-i18n="ptsLbl">الأركان:</span> <span class="val">107</span></div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="hdr-btn" onclick="shareLink()" data-i18n="shareBtn">🔗 نسخ الرابط</button>
+        <button class="hdr-btn" id="langToggle" onclick="toggleLang()">EN</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="nav-bar">
+          <div class="quick-row">
+            <button class="qbtn active" id="btnCluster" onclick="focusCluster()" data-i18n="viewCluster">المجمع (5 متلاصقة)</button>
+            <button class="qbtn" id="btnNorth" onclick="focusLand('1583896')" data-i18n="viewNorth">أم المحالة (1)</button>
+            <button class="qbtn" id="btnAll" onclick="focusAll()" data-i18n="viewAll">عرض الكل (6)</button>
+          </div>
+          <div class="tabs-row">
+            <button class="tab-btn active" id="tabCards" onclick="switchTab('cards')" data-i18n="tabCards">📍 بطاقات الأراضي</button>
+            <button class="tab-btn" id="tabSummary" onclick="switchTab('summary')" data-i18n="tabSummary">📋 جدول الحدود الشامل</button>
+          </div>
+        </div>
+
+        <div class="sidebar-body" id="sidebarBody">
+          <div id="listView">
+            <div class="group-label">
+              <span data-i18n="clusterHeading">المجمع المتلاصق (5 أراضي)</span>
+              <span class="pill">12,724.17 م²</span>
+            </div>
+            <div id="clusterCards"></div>
+
+            <div class="group-label" style="margin-top: 14px;">
+              <span data-i18n="northHeading">الأرض الشمالية (تبعد ~1.1 كم)</span>
+              <span class="pill">1,006.80 م²</span>
+            </div>
+            <div id="northCards"></div>
+          </div>
+
+          <div id="summaryView" style="display:none;"></div>
+          <div id="detailView" class="detail-panel"></div>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="fbtn" onclick="downloadKML()" data-i18n="dlKml">⬇ ملف KML</button>
+          <button class="fbtn" onclick="downloadGeoJSON()" data-i18n="dlGeo">⬇ GeoJSON</button>
+          <button class="fbtn" onclick="window.print()" data-i18n="print">🖨 طباعة</button>
+        </div>
+      </aside>
+
+      <div class="map-wrap">
+        <button class="collapse-btn" id="collapseBtn" onclick="toggleSidebar()">☰ <span data-i18n="toggleList">القائمة</span></button>
+
+        <div class="map-toolbar">
+          <div class="tgroup" id="basemapGroup">
+            <button class="tbtn active" onclick="setBasemap('hybrid', this)" data-i18n="bmHybrid">🛰 قمر صناعي هجين</button>
+            <button class="tbtn" onclick="setBasemap('sat', this)" data-i18n="bmSat">🌍 قمر صناعي</button>
+            <button class="tbtn" onclick="setBasemap('esri', this)" data-i18n="bmEsri">📡 Esri</button>
+            <button class="tbtn" onclick="setBasemap('terrain', this)" data-i18n="bmTerrain">⛰ تضاريس</button>
+          </div>
+          <div class="tgroup">
+            <button class="tbtn active" id="togLabels" onclick="toggleLayer('labels', this)" data-i18n="togLabels">🏷 المسميات</button>
+            <button class="tbtn" id="togLengths" onclick="toggleLayer('lengths', this)" data-i18n="togLengths">📏 أطوال الأضلاع</button>
+            <button class="tbtn" id="togVertices" onclick="toggleLayer('vertices', this)" data-i18n="togVertices">📍 أرقام الأركان</button>
+            <button class="tbtn" id="togMeasure" onclick="toggleMeasure(this)" data-i18n="togMeasure">📐 قياس مسافة</button>
+          </div>
+        </div>
+
+        <div class="measure-banner" id="measureBanner">
+          <span id="measureText">انقر على الخريطة لقياس المسافة</span>
+          <button class="qbtn" style="padding:4px 10px;" onclick="clearMeasure()" data-i18n="clear">مسح</button>
+        </div>
+
+        <div id="map"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+const LANDS = [{"id": "806472", "req_formatted": "806,472", "name_ar": "أبو الليل الأعلى", "name_en": "Abu Al-Layl Al-A'la (Upper)", "group": "cluster", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "زراعية عثري", "type_en": "Rain-fed Agricultural", "acquisition": "عن طريق الشراء من أخواته ذهبة وصالحة بنات علي بن عبدالله الصغير", "acquisition_en": "Purchased from his sisters Dhahbah & Salhah bint Ali Al-Saghir", "area_official": 4073.61, "scale": "1 / 600", "survey_date": "1443/03/06 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#10b981", "kml_color": "9981b910", "kml_line": "ff81b910", "bounds": {"north": {"neighbor": "ملك محمد حسن العمري", "length": "32.03 م", "details": "يبدأ من الغرب باتجاه الشرق بزاوية 137° مع الغربي بطول 9.47م ثم 5.01م ثم 2.23م ثم 9.66م ثم 5.66م"}, "east": {"neighbor": "ملك محمد حسن العمري وتمام الحد أرض جبلية", "length": "62.05 م", "details": "يبدأ من الشمال باتجاه الجنوب بزاوية 161° مع الشمالي بطول 5.20م ثم 8.68م ثم 13.68م ثم 34.49م"}, "south": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)", "length": "78.91 م", "details": "يبدأ من الشرق باتجاه الغرب بزاوية 84° مع الشرقي بطول 38.74م ثم 8.64م ثم 6.46م ثم 3.59م ثم 12.41م ثم 9.07م"}, "west": {"neighbor": "ملك عطيه علي عبدالله الصغير الزهراني", "length": "129.35 م", "details": "يبدأ من الجنوب باتجاه الشمال بزاوية 45° مع الجنوبي (17 انكساراً بطول كلي 129.35م)"}}, "points": [{"p": 1, "lat": 20.3224422, "lon": 41.1958068, "N": 2248689.697, "E": 729264.422}, {"p": 2, "lat": 20.3224848, "lon": 41.1958853, "N": 2248694.528, "E": 729272.564}, {"p": 3, "lat": 20.3224795, "lon": 41.195933, "N": 2248694.005, "E": 729277.55}, {"p": 4, "lat": 20.3224725, "lon": 41.195953, "N": 2248693.259, "E": 729279.65}, {"p": 5, "lat": 20.32246, "lon": 41.1960445, "N": 2248692.005, "E": 729289.227}, {"p": 6, "lat": 20.3224356, "lon": 41.1960921, "N": 2248689.367, "E": 729294.233}, {"p": 7, "lat": 20.3224012, "lon": 41.1961259, "N": 2248685.606, "E": 729297.82}, {"p": 8, "lat": 20.3223311, "lon": 41.1961631, "N": 2248677.898, "E": 729301.808}, {"p": 9, "lat": 20.3222099, "lon": 41.1961881, "N": 2248664.508, "E": 729304.599}, {"p": 10, "lat": 20.3219843, "lon": 41.1964158, "N": 2248639.849, "E": 729328.713}, {"p": 11, "lat": 20.3217726, "lon": 41.1961206, "N": 2248615.993, "E": 729298.193}, {"p": 12, "lat": 20.3217001, "lon": 41.1960902, "N": 2248607.919, "E": 729295.116}, {"p": 13, "lat": 20.3216468, "lon": 41.1961155, "N": 2248602.06, "E": 729297.842}, {"p": 14, "lat": 20.3216274, "lon": 41.1961431, "N": 2248599.95, "E": 729300.75}, {"p": 15, "lat": 20.3215418, "lon": 41.1962198, "N": 2248590.578, "E": 729308.886}, {"p": 16, "lat": 20.3214761, "lon": 41.1961679, "N": 2248583.229, "E": 729303.564}, {"p": 17, "lat": 20.3215066, "lon": 41.1961634, "N": 2248586.597, "E": 729303.052}, {"p": 18, "lat": 20.3215854, "lon": 41.196086, "N": 2248595.213, "E": 729294.847}, {"p": 19, "lat": 20.32162, "lon": 41.1960628, "N": 2248599.02, "E": 729292.375}, {"p": 20, "lat": 20.3216265, "lon": 41.1960386, "N": 2248599.7, "E": 729289.841}, {"p": 21, "lat": 20.3216247, "lon": 41.1960117, "N": 2248599.461, "E": 729287.03}, {"p": 22, "lat": 20.3216412, "lon": 41.1959985, "N": 2248601.275, "E": 729285.624}, {"p": 23, "lat": 20.3216979, "lon": 41.1958955, "N": 2248607.41, "E": 729274.784}, {"p": 24, "lat": 20.3218414, "lon": 41.1958543, "N": 2248623.237, "E": 729270.269}, {"p": 25, "lat": 20.3218739, "lon": 41.195834, "N": 2248626.81, "E": 729268.105}, {"p": 26, "lat": 20.3219001, "lon": 41.1958254, "N": 2248629.698, "E": 729267.163}, {"p": 27, "lat": 20.3219516, "lon": 41.1957703, "N": 2248635.33, "E": 729261.333}, {"p": 28, "lat": 20.3220337, "lon": 41.1957144, "N": 2248644.34, "E": 729255.374}, {"p": 29, "lat": 20.322085, "lon": 41.1957174, "N": 2248650.026, "E": 729255.615}, {"p": 30, "lat": 20.3221638, "lon": 41.19575, "N": 2248658.792, "E": 729258.904}, {"p": 31, "lat": 20.3222407, "lon": 41.1957742, "N": 2248667.34, "E": 729261.319}, {"p": 32, "lat": 20.3223088, "lon": 41.1957878, "N": 2248674.907, "E": 729262.639}, {"p": 33, "lat": 20.3223754, "lon": 41.1957853, "N": 2248682.27, "E": 729262.273}], "segments": [{"from": 1, "to": 2, "dist": 9.47, "mid": [20.3224635, 41.1958461]}, {"from": 2, "to": 3, "dist": 5.01, "mid": [20.3224821, 41.1959091]}, {"from": 3, "to": 4, "dist": 2.23, "mid": [20.322476, 41.195943]}, {"from": 4, "to": 5, "dist": 9.66, "mid": [20.3224662, 41.1959988]}, {"from": 5, "to": 6, "dist": 5.66, "mid": [20.3224478, 41.1960683]}, {"from": 6, "to": 7, "dist": 5.2, "mid": [20.3224184, 41.196109]}, {"from": 7, "to": 8, "dist": 8.68, "mid": [20.3223662, 41.1961445]}, {"from": 8, "to": 9, "dist": 13.68, "mid": [20.3222705, 41.1961756]}, {"from": 9, "to": 10, "dist": 34.49, "mid": [20.3220971, 41.1963019]}, {"from": 10, "to": 11, "dist": 38.74, "mid": [20.3218784, 41.1962682]}, {"from": 11, "to": 12, "dist": 8.64, "mid": [20.3217364, 41.1961054]}, {"from": 12, "to": 13, "dist": 6.46, "mid": [20.3216734, 41.1961029]}, {"from": 13, "to": 14, "dist": 3.59, "mid": [20.3216371, 41.1961293]}, {"from": 14, "to": 15, "dist": 12.41, "mid": [20.3215846, 41.1961814]}, {"from": 15, "to": 16, "dist": 9.07, "mid": [20.321509, 41.1961939]}, {"from": 16, "to": 17, "dist": 3.41, "mid": [20.3214914, 41.1961656]}, {"from": 17, "to": 18, "dist": 11.9, "mid": [20.321546, 41.1961247]}, {"from": 18, "to": 19, "dist": 4.54, "mid": [20.3216027, 41.1960744]}, {"from": 19, "to": 20, "dist": 2.62, "mid": [20.3216233, 41.1960507]}, {"from": 20, "to": 21, "dist": 2.82, "mid": [20.3216256, 41.1960251]}, {"from": 21, "to": 22, "dist": 2.3, "mid": [20.321633, 41.1960051]}, {"from": 22, "to": 23, "dist": 12.46, "mid": [20.3216695, 41.195947]}, {"from": 23, "to": 24, "dist": 16.46, "mid": [20.3217697, 41.1958749]}, {"from": 24, "to": 25, "dist": 4.18, "mid": [20.3218576, 41.1958441]}, {"from": 25, "to": 26, "dist": 3.04, "mid": [20.321887, 41.1958297]}, {"from": 26, "to": 27, "dist": 8.11, "mid": [20.3219258, 41.1957978]}, {"from": 27, "to": 28, "dist": 10.8, "mid": [20.3219926, 41.1957424]}, {"from": 28, "to": 29, "dist": 5.69, "mid": [20.3220593, 41.1957159]}, {"from": 29, "to": 30, "dist": 9.36, "mid": [20.3221244, 41.1957337]}, {"from": 30, "to": 31, "dist": 8.88, "mid": [20.3222022, 41.1957621]}, {"from": 31, "to": 32, "dist": 7.68, "mid": [20.3222747, 41.195781]}, {"from": 32, "to": 33, "dist": 7.37, "mid": [20.3223421, 41.1957865]}, {"from": 33, "to": 1, "dist": 7.73, "mid": [20.3224088, 41.195796]}], "centroid": {"lat": 20.3220557, "lon": 41.1960186, "N": 2248647.194, "E": 729287.122}, "area_calc": 4073.61, "perimeter": 302.33}, {"id": "806784", "req_formatted": "806,784", "name_ar": "أبو الليل الأوسط", "name_en": "Abu Al-Layl Al-Awsat (Middle)", "group": "cluster", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "زراعية عثري", "type_en": "Rain-fed Agricultural", "acquisition": "عن طريق الشراء من عبدالله بن عطيه بن عبدالله الصغير", "acquisition_en": "Purchased from Abdullah bin Atiyyah bin Abdullah Al-Saghir", "area_official": 3017.07, "scale": "1 / 500", "survey_date": "1443/03/06 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#0ea5e9", "kml_color": "99f8bd38", "kml_line": "fff8bd38", "bounds": {"north": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأعلى)", "length": "78.91 م", "details": "يبدأ من الغرب باتجاه الشرق بزاوية 135° مع الغربي بطول 9.07م ثم 12.41م ثم 3.59م ثم 6.46م ثم 8.64م ثم 38.74م"}, "east": {"neighbor": "أرض جبلية", "length": "54.04 م", "details": "يبدأ من الشمال باتجاه الجنوب بزاوية 81° مع الشمالي بطول 54.04م"}, "south": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر) وملك عطيه علي عبدالله الزهراني", "length": "74.03 م", "details": "يبدأ من الشرق باتجاه الجنوب الغربي بزاوية 112° مع الشرقي بطول 12.06م ثم 10.87م ثم 9.91م ثم 16.63م ثم 4.74م ثم ينكسر غرباً بطول 19.82م"}, "west": {"neighbor": "ملك عطيه علي عبدالله الزهراني", "length": "32.10 م", "details": "يبدأ من الجنوب باتجاه الشمال بزاوية 103° مع الجنوبي بطول 32.10م"}}, "points": [{"p": 1, "lat": 20.3214761, "lon": 41.1961679, "N": 2248583.229, "E": 729303.564}, {"p": 2, "lat": 20.3215418, "lon": 41.1962198, "N": 2248590.578, "E": 729308.886}, {"p": 3, "lat": 20.3216274, "lon": 41.1961431, "N": 2248599.95, "E": 729300.75}, {"p": 4, "lat": 20.3216468, "lon": 41.1961155, "N": 2248602.06, "E": 729297.842}, {"p": 5, "lat": 20.3217001, "lon": 41.1960902, "N": 2248607.919, "E": 729295.116}, {"p": 6, "lat": 20.3217726, "lon": 41.1961206, "N": 2248615.993, "E": 729298.193}, {"p": 7, "lat": 20.3219843, "lon": 41.1964158, "N": 2248639.849, "E": 729328.713}, {"p": 8, "lat": 20.3215536, "lon": 41.1966589, "N": 2248592.488, "E": 729354.734}, {"p": 9, "lat": 20.3214697, "lon": 41.1965851, "N": 2248583.103, "E": 729347.153}, {"p": 10, "lat": 20.3214004, "lon": 41.1965115, "N": 2248575.321, "E": 729339.567}, {"p": 11, "lat": 20.3213231, "lon": 41.1964637, "N": 2248566.7, "E": 729334.684}, {"p": 12, "lat": 20.3212038, "lon": 41.196367, "N": 2248553.354, "E": 729324.76}, {"p": 13, "lat": 20.3211735, "lon": 41.196399, "N": 2248550.043, "E": 729328.154}, {"p": 14, "lat": 20.321189, "lon": 41.19621, "N": 2248551.496, "E": 729308.386}], "segments": [{"from": 1, "to": 2, "dist": 9.07, "mid": [20.321509, 41.1961939]}, {"from": 2, "to": 3, "dist": 12.41, "mid": [20.3215846, 41.1961814]}, {"from": 3, "to": 4, "dist": 3.59, "mid": [20.3216371, 41.1961293]}, {"from": 4, "to": 5, "dist": 6.46, "mid": [20.3216734, 41.1961029]}, {"from": 5, "to": 6, "dist": 8.64, "mid": [20.3217364, 41.1961054]}, {"from": 6, "to": 7, "dist": 38.74, "mid": [20.3218784, 41.1962682]}, {"from": 7, "to": 8, "dist": 54.04, "mid": [20.3217689, 41.1965373]}, {"from": 8, "to": 9, "dist": 12.06, "mid": [20.3215117, 41.196622]}, {"from": 9, "to": 10, "dist": 10.87, "mid": [20.3214351, 41.1965483]}, {"from": 10, "to": 11, "dist": 9.91, "mid": [20.3213618, 41.1964876]}, {"from": 11, "to": 12, "dist": 16.63, "mid": [20.3212635, 41.1964154]}, {"from": 12, "to": 13, "dist": 4.74, "mid": [20.3211886, 41.196383]}, {"from": 13, "to": 14, "dist": 19.82, "mid": [20.3211813, 41.1963045]}, {"from": 14, "to": 1, "dist": 32.1, "mid": [20.3213326, 41.1961889]}], "centroid": {"lat": 20.3215764, "lon": 41.1963598, "N": 2248594.604, "E": 729323.458}, "area_calc": 3017.07, "perimeter": 239.09}, {"id": "789762", "req_formatted": "789,762", "name_ar": "ركيب ناصر", "name_en": "Rakeeb Nasser", "group": "cluster", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "زراعية عثري", "type_en": "Rain-fed Agricultural", "acquisition": "عن طريق الإرث الشرعي", "acquisition_en": "Acquired by Legal Inheritance", "area_official": 3463.87, "scale": "1 / 500", "survey_date": "1443/03/06 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#f59e0b", "kml_color": "990b9ef5", "kml_line": "ff0b9ef5", "bounds": {"north": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)", "length": "49.47 م", "details": "يبدأ من الغرب باتجاه الشمال الشرقي بزاوية 98° مع الغربي بطول 16.63م ثم 9.91م ثم 10.87م ثم 12.06م"}, "east": {"neighbor": "أرض جبلية", "length": "56.34 م", "details": "يبدأ من الشمال باتجاه الجنوب الشرقي بزاوية 90° مع الشمالي بطول 56.34م"}, "south": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأسفل) وتمام الحد أرض جبلية", "length": "67.26 م", "details": "يبدأ من الشرق باتجاه الجنوب الغربي بزاوية 95° مع الشرقي بطول 40.71م ثم ينكسر جنوباً 12.93م ثم غرباً 13.62م"}, "west": {"neighbor": "أرض جبلية ثم ملك عطيه علي عبدالله الصغير وتمام الحد ملك عبدالكريم (سقيفة القزعة)", "length": "88.50 م", "details": "يبدأ من الجنوب باتجاه الشمال الغربي بزاوية 129° مع الجنوبي (13 انكساراً بطول كلي 88.50م)"}}, "points": [{"p": 1, "lat": 20.3212037, "lon": 41.1963671, "N": 2248553.343, "E": 729324.77}, {"p": 2, "lat": 20.3213231, "lon": 41.1964637, "N": 2248566.7, "E": 729334.684}, {"p": 3, "lat": 20.3214004, "lon": 41.1965115, "N": 2248575.321, "E": 729339.567}, {"p": 4, "lat": 20.3214697, "lon": 41.1965851, "N": 2248583.103, "E": 729347.153}, {"p": 5, "lat": 20.3215536, "lon": 41.1966589, "N": 2248592.488, "E": 729354.734}, {"p": 6, "lat": 20.321227, "lon": 41.1970725, "N": 2248556.909, "E": 729398.417}, {"p": 7, "lat": 20.320924, "lon": 41.1968518, "N": 2248523.048, "E": 729375.812}, {"p": 8, "lat": 20.3208173, "lon": 41.196902, "N": 2248511.299, "E": 729381.215}, {"p": 9, "lat": 20.3207806, "lon": 41.1967776, "N": 2248507.071, "E": 729368.272}, {"p": 10, "lat": 20.3208627, "lon": 41.1966486, "N": 2248515.975, "E": 729354.676}, {"p": 11, "lat": 20.3209279, "lon": 41.1965119, "N": 2248523.01, "E": 729340.309}, {"p": 12, "lat": 20.3210029, "lon": 41.1964375, "N": 2248531.204, "E": 729332.426}, {"p": 13, "lat": 20.3210674, "lon": 41.1964101, "N": 2248538.315, "E": 729329.465}, {"p": 14, "lat": 20.3210857, "lon": 41.1964084, "N": 2248540.341, "E": 729329.258}, {"p": 15, "lat": 20.3210971, "lon": 41.1964191, "N": 2248541.612, "E": 729330.359}, {"p": 16, "lat": 20.3211037, "lon": 41.1964309, "N": 2248542.361, "E": 729331.581}, {"p": 17, "lat": 20.3211065, "lon": 41.1964499, "N": 2248542.699, "E": 729333.565}, {"p": 18, "lat": 20.3210994, "lon": 41.1964598, "N": 2248541.92, "E": 729334.607}, {"p": 19, "lat": 20.3211142, "lon": 41.1965092, "N": 2248543.63, "E": 729339.751}, {"p": 20, "lat": 20.3211972, "lon": 41.1964803, "N": 2248552.784, "E": 729336.613}, {"p": 21, "lat": 20.3211735, "lon": 41.196399, "N": 2248550.043, "E": 729328.154}], "segments": [{"from": 1, "to": 2, "dist": 16.63, "mid": [20.3212634, 41.1964154]}, {"from": 2, "to": 3, "dist": 9.91, "mid": [20.3213618, 41.1964876]}, {"from": 3, "to": 4, "dist": 10.87, "mid": [20.3214351, 41.1965483]}, {"from": 4, "to": 5, "dist": 12.06, "mid": [20.3215117, 41.196622]}, {"from": 5, "to": 6, "dist": 56.34, "mid": [20.3213903, 41.1968657]}, {"from": 6, "to": 7, "dist": 40.71, "mid": [20.3210755, 41.1969621]}, {"from": 7, "to": 8, "dist": 12.93, "mid": [20.3208707, 41.1968769]}, {"from": 8, "to": 9, "dist": 13.62, "mid": [20.320799, 41.1968398]}, {"from": 9, "to": 10, "dist": 16.25, "mid": [20.3208216, 41.1967131]}, {"from": 10, "to": 11, "dist": 16.0, "mid": [20.3208953, 41.1965802]}, {"from": 11, "to": 12, "dist": 11.37, "mid": [20.3209654, 41.1964747]}, {"from": 12, "to": 13, "dist": 7.7, "mid": [20.3210352, 41.1964238]}, {"from": 13, "to": 14, "dist": 2.04, "mid": [20.3210766, 41.1964093]}, {"from": 14, "to": 15, "dist": 1.68, "mid": [20.3210914, 41.1964138]}, {"from": 15, "to": 16, "dist": 1.43, "mid": [20.3211004, 41.196425]}, {"from": 16, "to": 17, "dist": 2.01, "mid": [20.3211051, 41.1964404]}, {"from": 17, "to": 18, "dist": 1.3, "mid": [20.321103, 41.1964548]}, {"from": 18, "to": 19, "dist": 5.42, "mid": [20.3211068, 41.1964845]}, {"from": 19, "to": 20, "dist": 9.68, "mid": [20.3211557, 41.1964947]}, {"from": 20, "to": 21, "dist": 8.89, "mid": [20.3211854, 41.1964397]}, {"from": 21, "to": 1, "dist": 4.73, "mid": [20.3211886, 41.1963831]}], "centroid": {"lat": 20.321162, "lon": 41.1967104, "N": 2248549.207, "E": 729360.698}, "area_calc": 3463.87, "perimeter": 261.58}, {"id": "807202", "req_formatted": "807,202", "name_ar": "سقيفة القزعة", "name_en": "Saqifat Al-Qaz'ah", "group": "cluster", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "سكنية", "type_en": "Residential", "acquisition": "عن طريق الإرث الشرعي", "acquisition_en": "Acquired by Legal Inheritance", "area_official": 71.15, "scale": "1 / 100", "survey_date": "1443/03/06 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#ef4444", "kml_color": "bb5e3ff4", "kml_line": "ff5e3ff4", "bounds": {"north": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)", "length": "8.89 م", "details": "يبدأ من الغرب باتجاه الشرق بزاوية 72° مع الغربي بطول 8.89م"}, "east": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)", "length": "9.68 م", "details": "يبدأ من الشمال باتجاه الجنوب بزاوية 91° مع الشمالي بطول 9.68م"}, "south": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)", "length": "6.72 م", "details": "يبدأ من الشرق باتجاه الغرب بزاوية 89° مع الشرقي بطول 5.42م ثم بزاوية 125° بطول 1.30م"}, "west": {"neighbor": "ملك عطيه علي عبدالله الصغير الزهراني", "length": "9.12 م", "details": "يبدأ من الجنوب باتجاه الشمال بزاوية 163° مع الجنوبي بطول 9.12م"}}, "points": [{"p": 1, "lat": 20.3211735, "lon": 41.196399, "N": 2248550.043, "E": 729328.154}, {"p": 2, "lat": 20.3211972, "lon": 41.1964803, "N": 2248552.784, "E": 729336.613}, {"p": 3, "lat": 20.3211142, "lon": 41.1965092, "N": 2248543.63, "E": 729339.751}, {"p": 4, "lat": 20.3210994, "lon": 41.1964598, "N": 2248541.92, "E": 729334.607}, {"p": 5, "lat": 20.3211065, "lon": 41.1964499, "N": 2248542.699, "E": 729333.565}], "segments": [{"from": 1, "to": 2, "dist": 8.89, "mid": [20.3211854, 41.1964397]}, {"from": 2, "to": 3, "dist": 9.68, "mid": [20.3211557, 41.1964947]}, {"from": 3, "to": 4, "dist": 5.42, "mid": [20.3211068, 41.1964845]}, {"from": 4, "to": 5, "dist": 1.3, "mid": [20.321103, 41.1964548]}, {"from": 5, "to": 1, "dist": 9.12, "mid": [20.32114, 41.1964244]}], "centroid": {"lat": 20.32114, "lon": 41.1964566, "N": 2248546.416, "E": 729334.212}, "area_calc": 71.15, "perimeter": 34.41}, {"id": "807635", "req_formatted": "807,635", "name_ar": "أبو الليل الأسفل", "name_en": "Abu Al-Layl Al-Asfal (Lower)", "group": "cluster", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "زراعية عثري", "type_en": "Rain-fed Agricultural", "acquisition": "عن طريق الشراء من أخيه دوس بن علي بن عبدالله الصغير", "acquisition_en": "Purchased from his brother Daws bin Ali Al-Saghir", "area_official": 2098.47, "scale": "1 / 400", "survey_date": "1443/03/06 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#8b5cf6", "kml_color": "99f755a8", "kml_line": "fff755a8", "bounds": {"north": {"neighbor": "ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)", "length": "40.71 م", "details": "يبدأ من الغرب باتجاه الشرق بزاوية 122° مع الغربي بطول 40.71م"}, "east": {"neighbor": "أرض جبلية", "length": "60.11 م", "details": "يبدأ من الشمال باتجاه الجنوب بزاوية 73° مع الشمالي بطول 60.11م"}, "south": {"neighbor": "مجرى السيل", "length": "35.90 م", "details": "يبدأ من الشرق باتجاه الغرب بزاوية 88° مع الشرقي بطول 35.90م"}, "west": {"neighbor": "أرض جبلية وملك عبدالكريم علي عبدالله الصغير الزهراني", "length": "47.78 م", "details": "يبدأ من الجنوب باتجاه الشمال بزاوية 102° مع الجنوبي بطول 34.85م ثم بزاوية 156° بطول 12.93م"}}, "points": [{"p": 1, "lat": 20.3208173, "lon": 41.196902, "N": 2248511.299, "E": 729381.215}, {"p": 2, "lat": 20.320924, "lon": 41.1968518, "N": 2248523.048, "E": 729375.812}, {"p": 3, "lat": 20.321227, "lon": 41.1970725, "N": 2248556.909, "E": 729398.417}, {"p": 4, "lat": 20.3207994, "lon": 41.1974268, "N": 2248510.05, "E": 729436.059}, {"p": 5, "lat": 20.3206069, "lon": 41.1971502, "N": 2248488.357, "E": 729407.454}], "segments": [{"from": 1, "to": 2, "dist": 12.93, "mid": [20.3208707, 41.1968769]}, {"from": 2, "to": 3, "dist": 40.71, "mid": [20.3210755, 41.1969621]}, {"from": 3, "to": 4, "dist": 60.11, "mid": [20.3210132, 41.1972497]}, {"from": 4, "to": 5, "dist": 35.9, "mid": [20.3207031, 41.1972885]}, {"from": 5, "to": 1, "dist": 34.85, "mid": [20.3207121, 41.1970261]}], "centroid": {"lat": 20.320892, "lon": 41.1971209, "N": 2248519.883, "E": 729403.965}, "area_calc": 2098.46, "perimeter": 184.51}, {"id": "1583896", "req_formatted": "1,583,896", "name_ar": "أم المحالة", "name_en": "Umm Al-Mahalah", "group": "north", "owner": "عبدالكريم بن علي بن عبدالله الصغير الزهراني", "location": "قرية الهرة برحرح — المندق — الباحة", "location_en": "Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha", "type_ar": "زراعية عثري", "type_en": "Rain-fed Agricultural", "acquisition": "عن طريق الشراء من سعيدة بنت علي بن عبدالله الصغير الزهراني", "acquisition_en": "Purchased from Sa'idah bint Ali Al-Saghir Al-Zahrani", "area_official": 1006.8, "scale": "1 / 300", "survey_date": "1443/05/14 هـ", "office": "شركة نمارق للاستشارات الهندسية (م. وليد سمان)", "color": "#06b6d4", "kml_color": "99d4b606", "kml_line": "ffd4b606", "bounds": {"north": {"neighbor": "سبل قدم عرض 1.4 - 2.6م يليه ملك علي بن زيد وعلي بن دوس الزهراني", "length": "18.08 م", "details": "يبدأ من الغرب باتجاه الشرق بزاوية 93° مع الغربي بطول 4.27م ثم 3.39م ثم 2.00م ثم 5.67م ثم 2.75م"}, "east": {"neighbor": "ملك سعيد بن مساعد الزهراني", "length": "59.22 م", "details": "يبدأ من الشمال باتجاه الجنوب بزاوية 126° مع الشمالي (14 انكساراً بطول كلي 59.22م)"}, "south": {"neighbor": "ملك أحمد الملان الزهراني", "length": "19.63 م", "details": "يبدأ من الشرق باتجاه الغرب بزاوية 85° مع الشرقي بطول 7.61م ثم 6.14م ثم 2.47م ثم 3.41م"}, "west": {"neighbor": "ملك وازع بن زيد الزهراني وملك عبدالكريم بن علي بن عبدالله الصغير الزهراني", "length": "56.15 م", "details": "يبدأ من الجنوب باتجاه الشمال بزاوية 93° مع الجنوبي بطول 5.48م ثم 7.98م ثم 5.70م ثم 6.54م ثم 13.32م ثم 17.13م"}}, "points": [{"p": 1, "lat": 20.3304398, "lon": 41.1920488, "N": 2249570.024, "E": 728860.127}, {"p": 2, "lat": 20.3304549, "lon": 41.1920863, "N": 2249571.748, "E": 728864.028}, {"p": 3, "lat": 20.3304534, "lon": 41.1921188, "N": 2249571.627, "E": 728867.418}, {"p": 4, "lat": 20.3304572, "lon": 41.1921376, "N": 2249572.065, "E": 728869.375}, {"p": 5, "lat": 20.3304532, "lon": 41.1921916, "N": 2249571.697, "E": 728875.03}, {"p": 6, "lat": 20.3304584, "lon": 41.1922174, "N": 2249572.317, "E": 728877.71}, {"p": 7, "lat": 20.3304533, "lon": 41.1922235, "N": 2249571.751, "E": 728878.36}, {"p": 8, "lat": 20.3304078, "lon": 41.1922338, "N": 2249566.727, "E": 728879.5}, {"p": 9, "lat": 20.3303931, "lon": 41.1922415, "N": 2249565.111, "E": 728880.325}, {"p": 10, "lat": 20.3303412, "lon": 41.1922538, "N": 2249559.381, "E": 728881.682}, {"p": 11, "lat": 20.3302489, "lon": 41.1923111, "N": 2249549.24, "E": 728887.811}, {"p": 12, "lat": 20.330231, "lon": 41.1923255, "N": 2249547.278, "E": 728889.334}, {"p": 13, "lat": 20.330214, "lon": 41.1923443, "N": 2249545.426, "E": 728891.329}, {"p": 14, "lat": 20.3301729, "lon": 41.1923589, "N": 2249540.898, "E": 728892.91}, {"p": 15, "lat": 20.3301548, "lon": 41.1923714, "N": 2249538.907, "E": 728894.246}, {"p": 16, "lat": 20.3301139, "lon": 41.1923928, "N": 2249534.414, "E": 728896.538}, {"p": 17, "lat": 20.3300954, "lon": 41.1924087, "N": 2249532.383, "E": 728898.224}, {"p": 18, "lat": 20.3300592, "lon": 41.1924228, "N": 2249528.392, "E": 728899.756}, {"p": 19, "lat": 20.3300062, "lon": 41.1924387, "N": 2249522.544, "E": 728901.489}, {"p": 20, "lat": 20.3299773, "lon": 41.1924407, "N": 2249519.35, "E": 728901.744}, {"p": 21, "lat": 20.3299782, "lon": 41.1923678, "N": 2249519.35, "E": 728894.132}, {"p": 22, "lat": 20.3299871, "lon": 41.1923098, "N": 2249520.26, "E": 728888.057}, {"p": 23, "lat": 20.3299805, "lon": 41.1922872, "N": 2249519.495, "E": 728885.705}, {"p": 24, "lat": 20.3299771, "lon": 41.1922547, "N": 2249519.071, "E": 728882.32}, {"p": 25, "lat": 20.330026, "lon": 41.1922463, "N": 2249524.469, "E": 728881.371}, {"p": 26, "lat": 20.3300939, "lon": 41.192221, "N": 2249531.961, "E": 728878.629}, {"p": 27, "lat": 20.3301392, "lon": 41.192195, "N": 2249536.936, "E": 728875.846}, {"p": 28, "lat": 20.3301833, "lon": 41.1921535, "N": 2249541.766, "E": 728871.441}, {"p": 29, "lat": 20.3302945, "lon": 41.1921047, "N": 2249554.003, "E": 728866.183}], "segments": [{"from": 1, "to": 2, "dist": 4.26, "mid": [20.3304474, 41.1920676]}, {"from": 2, "to": 3, "dist": 3.39, "mid": [20.3304542, 41.1921026]}, {"from": 3, "to": 4, "dist": 2.01, "mid": [20.3304553, 41.1921282]}, {"from": 4, "to": 5, "dist": 5.67, "mid": [20.3304552, 41.1921646]}, {"from": 5, "to": 6, "dist": 2.75, "mid": [20.3304558, 41.1922045]}, {"from": 6, "to": 7, "dist": 0.86, "mid": [20.3304558, 41.1922204]}, {"from": 7, "to": 8, "dist": 5.15, "mid": [20.3304305, 41.1922286]}, {"from": 8, "to": 9, "dist": 1.81, "mid": [20.3304004, 41.1922376]}, {"from": 9, "to": 10, "dist": 5.89, "mid": [20.3303672, 41.1922476]}, {"from": 10, "to": 11, "dist": 11.85, "mid": [20.3302951, 41.1922825]}, {"from": 11, "to": 12, "dist": 2.48, "mid": [20.3302399, 41.1923183]}, {"from": 12, "to": 13, "dist": 2.72, "mid": [20.3302225, 41.1923349]}, {"from": 13, "to": 14, "dist": 4.8, "mid": [20.3301935, 41.1923516]}, {"from": 14, "to": 15, "dist": 2.4, "mid": [20.3301638, 41.1923652]}, {"from": 15, "to": 16, "dist": 5.04, "mid": [20.3301344, 41.1923821]}, {"from": 16, "to": 17, "dist": 2.64, "mid": [20.3301047, 41.1924008]}, {"from": 17, "to": 18, "dist": 4.27, "mid": [20.3300773, 41.1924158]}, {"from": 18, "to": 19, "dist": 6.1, "mid": [20.3300327, 41.1924307]}, {"from": 19, "to": 20, "dist": 3.2, "mid": [20.3299917, 41.1924397]}, {"from": 20, "to": 21, "dist": 7.61, "mid": [20.3299777, 41.1924042]}, {"from": 21, "to": 22, "dist": 6.14, "mid": [20.3299826, 41.1923388]}, {"from": 22, "to": 23, "dist": 2.47, "mid": [20.3299838, 41.1922985]}, {"from": 23, "to": 24, "dist": 3.41, "mid": [20.3299788, 41.192271]}, {"from": 24, "to": 25, "dist": 5.48, "mid": [20.3300015, 41.1922505]}, {"from": 25, "to": 26, "dist": 7.98, "mid": [20.3300599, 41.1922337]}, {"from": 26, "to": 27, "dist": 5.7, "mid": [20.3301165, 41.192208]}, {"from": 27, "to": 28, "dist": 6.54, "mid": [20.3301613, 41.1921743]}, {"from": 28, "to": 29, "dist": 13.32, "mid": [20.3302389, 41.1921291]}, {"from": 29, "to": 1, "dist": 17.13, "mid": [20.3303672, 41.1920767]}], "centroid": {"lat": 20.3302141, "lon": 41.1922444, "N": 2249545.298, "E": 728880.895}, "area_calc": 1006.78, "perimeter": 153.09}];
+const KML_RAW = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n  <name>أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني — الباحة (الحدود الحقيقية)</name>\n  <description>خريطة مجمعة للأراضي الستة بالحدود الهندسية الحقيقية المستخرجة من الكروكيات المساحية الرسمية (إحكام / مكتب نمارق للاستشارات الهندسية) — قرية الهرة برحرح، المندق، الباحة. إجمالي المساحة: 13,730.97 م².</description>\n  <Style id=\"style_806472\"><LineStyle><color>ff81b910</color><width>3</width></LineStyle><PolyStyle><color>9981b910</color></PolyStyle></Style>\n  <Style id=\"style_806784\"><LineStyle><color>fff8bd38</color><width>3</width></LineStyle><PolyStyle><color>99f8bd38</color></PolyStyle></Style>\n  <Style id=\"style_789762\"><LineStyle><color>ff0b9ef5</color><width>3</width></LineStyle><PolyStyle><color>990b9ef5</color></PolyStyle></Style>\n  <Style id=\"style_807202\"><LineStyle><color>ff5e3ff4</color><width>3</width></LineStyle><PolyStyle><color>bb5e3ff4</color></PolyStyle></Style>\n  <Style id=\"style_807635\"><LineStyle><color>fff755a8</color><width>3</width></LineStyle><PolyStyle><color>99f755a8</color></PolyStyle></Style>\n  <Style id=\"style_1583896\"><LineStyle><color>ffd4b606</color><width>3</width></LineStyle><PolyStyle><color>99d4b606</color></PolyStyle></Style>\n  <Folder><name>أبو الليل الأعلى (طلب 806,472 — 4,073.61 م²)</name>\n    <Placemark><name>أبو الليل الأعلى</name><description>اسم الأرض: أبو الليل الأعلى\nرقم الطلب (إحكام): 806,472\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 4,073.61 م²\nالمحيط: 302.33 م\nآلت إليه: عن طريق الشراء من أخواته ذهبة وصالحة بنات علي بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (32.03 م): ملك محمد حسن العمري\nشرقاً (62.05 م): ملك محمد حسن العمري وتمام الحد أرض جبلية\nجنوباً (78.91 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)\nغرباً (129.35 م): ملك عطيه علي عبدالله الصغير الزهراني</description><styleUrl>#style_806472</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.1958068,20.3224422,0 41.1958853,20.3224848,0 41.195933,20.3224795,0 41.195953,20.3224725,0 41.1960445,20.32246,0 41.1960921,20.3224356,0 41.1961259,20.3224012,0 41.1961631,20.3223311,0 41.1961881,20.3222099,0 41.1964158,20.3219843,0 41.1961206,20.3217726,0 41.1960902,20.3217001,0 41.1961155,20.3216468,0 41.1961431,20.3216274,0 41.1962198,20.3215418,0 41.1961679,20.3214761,0 41.1961634,20.3215066,0 41.196086,20.3215854,0 41.1960628,20.32162,0 41.1960386,20.3216265,0 41.1960117,20.3216247,0 41.1959985,20.3216412,0 41.1958955,20.3216979,0 41.1958543,20.3218414,0 41.195834,20.3218739,0 41.1958254,20.3219001,0 41.1957703,20.3219516,0 41.1957144,20.3220337,0 41.1957174,20.322085,0 41.19575,20.3221638,0 41.1957742,20.3222407,0 41.1957878,20.3223088,0 41.1957853,20.3223754,0 41.1958068,20.3224422,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز أبو الليل الأعلى</name><description>اسم الأرض: أبو الليل الأعلى\nرقم الطلب (إحكام): 806,472\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 4,073.61 م²\nالمحيط: 302.33 م\nآلت إليه: عن طريق الشراء من أخواته ذهبة وصالحة بنات علي بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (32.03 م): ملك محمد حسن العمري\nشرقاً (62.05 م): ملك محمد حسن العمري وتمام الحد أرض جبلية\nجنوباً (78.91 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)\nغرباً (129.35 م): ملك عطيه علي عبدالله الصغير الزهراني</description><Point><coordinates>41.1960186,20.3220557,0</coordinates></Point></Placemark>\n  </Folder>\n  <Folder><name>أبو الليل الأوسط (طلب 806,784 — 3,017.07 م²)</name>\n    <Placemark><name>أبو الليل الأوسط</name><description>اسم الأرض: أبو الليل الأوسط\nرقم الطلب (إحكام): 806,784\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 3,017.07 م²\nالمحيط: 239.09 م\nآلت إليه: عن طريق الشراء من عبدالله بن عطيه بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (78.91 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأعلى)\nشرقاً (54.04 م): أرض جبلية\nجنوباً (74.03 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر) وملك عطيه علي عبدالله الزهراني\nغرباً (32.10 م): ملك عطيه علي عبدالله الزهراني</description><styleUrl>#style_806784</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.1961679,20.3214761,0 41.1962198,20.3215418,0 41.1961431,20.3216274,0 41.1961155,20.3216468,0 41.1960902,20.3217001,0 41.1961206,20.3217726,0 41.1964158,20.3219843,0 41.1966589,20.3215536,0 41.1965851,20.3214697,0 41.1965115,20.3214004,0 41.1964637,20.3213231,0 41.196367,20.3212038,0 41.196399,20.3211735,0 41.19621,20.321189,0 41.1961679,20.3214761,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز أبو الليل الأوسط</name><description>اسم الأرض: أبو الليل الأوسط\nرقم الطلب (إحكام): 806,784\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 3,017.07 م²\nالمحيط: 239.09 م\nآلت إليه: عن طريق الشراء من عبدالله بن عطيه بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (78.91 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأعلى)\nشرقاً (54.04 م): أرض جبلية\nجنوباً (74.03 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر) وملك عطيه علي عبدالله الزهراني\nغرباً (32.10 م): ملك عطيه علي عبدالله الزهراني</description><Point><coordinates>41.1963598,20.3215764,0</coordinates></Point></Placemark>\n  </Folder>\n  <Folder><name>ركيب ناصر (طلب 789,762 — 3,463.87 م²)</name>\n    <Placemark><name>ركيب ناصر</name><description>اسم الأرض: ركيب ناصر\nرقم الطلب (إحكام): 789,762\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 3,463.87 م²\nالمحيط: 261.58 م\nآلت إليه: عن طريق الإرث الشرعي\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (49.47 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)\nشرقاً (56.34 م): أرض جبلية\nجنوباً (67.26 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأسفل) وتمام الحد أرض جبلية\nغرباً (88.50 م): أرض جبلية ثم ملك عطيه علي عبدالله الصغير وتمام الحد ملك عبدالكريم (سقيفة القزعة)</description><styleUrl>#style_789762</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.1963671,20.3212037,0 41.1964637,20.3213231,0 41.1965115,20.3214004,0 41.1965851,20.3214697,0 41.1966589,20.3215536,0 41.1970725,20.321227,0 41.1968518,20.320924,0 41.196902,20.3208173,0 41.1967776,20.3207806,0 41.1966486,20.3208627,0 41.1965119,20.3209279,0 41.1964375,20.3210029,0 41.1964101,20.3210674,0 41.1964084,20.3210857,0 41.1964191,20.3210971,0 41.1964309,20.3211037,0 41.1964499,20.3211065,0 41.1964598,20.3210994,0 41.1965092,20.3211142,0 41.1964803,20.3211972,0 41.196399,20.3211735,0 41.1963671,20.3212037,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز ركيب ناصر</name><description>اسم الأرض: ركيب ناصر\nرقم الطلب (إحكام): 789,762\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 3,463.87 م²\nالمحيط: 261.58 م\nآلت إليه: عن طريق الإرث الشرعي\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (49.47 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأوسط)\nشرقاً (56.34 م): أرض جبلية\nجنوباً (67.26 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (أبو الليل الأسفل) وتمام الحد أرض جبلية\nغرباً (88.50 م): أرض جبلية ثم ملك عطيه علي عبدالله الصغير وتمام الحد ملك عبدالكريم (سقيفة القزعة)</description><Point><coordinates>41.1967104,20.321162,0</coordinates></Point></Placemark>\n  </Folder>\n  <Folder><name>سقيفة القزعة (طلب 807,202 — 71.15 م²)</name>\n    <Placemark><name>سقيفة القزعة</name><description>اسم الأرض: سقيفة القزعة\nرقم الطلب (إحكام): 807,202\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: سكنية\nالمساحة الرسمية: 71.15 م²\nالمحيط: 34.41 م\nآلت إليه: عن طريق الإرث الشرعي\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (8.89 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nشرقاً (9.68 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nجنوباً (6.72 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nغرباً (9.12 م): ملك عطيه علي عبدالله الصغير الزهراني</description><styleUrl>#style_807202</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.196399,20.3211735,0 41.1964803,20.3211972,0 41.1965092,20.3211142,0 41.1964598,20.3210994,0 41.1964499,20.3211065,0 41.196399,20.3211735,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز سقيفة القزعة</name><description>اسم الأرض: سقيفة القزعة\nرقم الطلب (إحكام): 807,202\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: سكنية\nالمساحة الرسمية: 71.15 م²\nالمحيط: 34.41 م\nآلت إليه: عن طريق الإرث الشرعي\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (8.89 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nشرقاً (9.68 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nجنوباً (6.72 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nغرباً (9.12 م): ملك عطيه علي عبدالله الصغير الزهراني</description><Point><coordinates>41.1964566,20.32114,0</coordinates></Point></Placemark>\n  </Folder>\n  <Folder><name>أبو الليل الأسفل (طلب 807,635 — 2,098.47 م²)</name>\n    <Placemark><name>أبو الليل الأسفل</name><description>اسم الأرض: أبو الليل الأسفل\nرقم الطلب (إحكام): 807,635\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 2,098.47 م²\nالمحيط: 184.51 م\nآلت إليه: عن طريق الشراء من أخيه دوس بن علي بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (40.71 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nشرقاً (60.11 م): أرض جبلية\nجنوباً (35.90 م): مجرى السيل\nغرباً (47.78 م): أرض جبلية وملك عبدالكريم علي عبدالله الصغير الزهراني</description><styleUrl>#style_807635</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.196902,20.3208173,0 41.1968518,20.320924,0 41.1970725,20.321227,0 41.1974268,20.3207994,0 41.1971502,20.3206069,0 41.196902,20.3208173,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز أبو الليل الأسفل</name><description>اسم الأرض: أبو الليل الأسفل\nرقم الطلب (إحكام): 807,635\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 2,098.47 م²\nالمحيط: 184.51 م\nآلت إليه: عن طريق الشراء من أخيه دوس بن علي بن عبدالله الصغير\nتاريخ الكروكي: 1443/03/06 هـ\n--- الحدود والأطوال ---\nشمالاً (40.71 م): ملك عبدالكريم علي عبدالله الصغير الزهراني (ركيب ناصر)\nشرقاً (60.11 م): أرض جبلية\nجنوباً (35.90 م): مجرى السيل\nغرباً (47.78 م): أرض جبلية وملك عبدالكريم علي عبدالله الصغير الزهراني</description><Point><coordinates>41.1971209,20.320892,0</coordinates></Point></Placemark>\n  </Folder>\n  <Folder><name>أم المحالة (طلب 1,583,896 — 1,006.80 م²)</name>\n    <Placemark><name>أم المحالة</name><description>اسم الأرض: أم المحالة\nرقم الطلب (إحكام): 1,583,896\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 1,006.80 م²\nالمحيط: 153.09 م\nآلت إليه: عن طريق الشراء من سعيدة بنت علي بن عبدالله الصغير الزهراني\nتاريخ الكروكي: 1443/05/14 هـ\n--- الحدود والأطوال ---\nشمالاً (18.08 م): سبل قدم عرض 1.4 - 2.6م يليه ملك علي بن زيد وعلي بن دوس الزهراني\nشرقاً (59.22 م): ملك سعيد بن مساعد الزهراني\nجنوباً (19.63 م): ملك أحمد الملان الزهراني\nغرباً (56.15 م): ملك وازع بن زيد الزهراني وملك عبدالكريم بن علي بن عبدالله الصغير الزهراني</description><styleUrl>#style_1583896</styleUrl><Polygon><outerBoundaryIs><LinearRing><coordinates>41.1920488,20.3304398,0 41.1920863,20.3304549,0 41.1921188,20.3304534,0 41.1921376,20.3304572,0 41.1921916,20.3304532,0 41.1922174,20.3304584,0 41.1922235,20.3304533,0 41.1922338,20.3304078,0 41.1922415,20.3303931,0 41.1922538,20.3303412,0 41.1923111,20.3302489,0 41.1923255,20.330231,0 41.1923443,20.330214,0 41.1923589,20.3301729,0 41.1923714,20.3301548,0 41.1923928,20.3301139,0 41.1924087,20.3300954,0 41.1924228,20.3300592,0 41.1924387,20.3300062,0 41.1924407,20.3299773,0 41.1923678,20.3299782,0 41.1923098,20.3299871,0 41.1922872,20.3299805,0 41.1922547,20.3299771,0 41.1922463,20.330026,0 41.192221,20.3300939,0 41.192195,20.3301392,0 41.1921535,20.3301833,0 41.1921047,20.3302945,0 41.1920488,20.3304398,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>\n    <Placemark><name>مركز أم المحالة</name><description>اسم الأرض: أم المحالة\nرقم الطلب (إحكام): 1,583,896\nالمالك: عبدالكريم بن علي بن عبدالله الصغير الزهراني\nالموقع: قرية الهرة برحرح — المندق — الباحة\nنوع العقار: زراعية عثري\nالمساحة الرسمية: 1,006.80 م²\nالمحيط: 153.09 م\nآلت إليه: عن طريق الشراء من سعيدة بنت علي بن عبدالله الصغير الزهراني\nتاريخ الكروكي: 1443/05/14 هـ\n--- الحدود والأطوال ---\nشمالاً (18.08 م): سبل قدم عرض 1.4 - 2.6م يليه ملك علي بن زيد وعلي بن دوس الزهراني\nشرقاً (59.22 م): ملك سعيد بن مساعد الزهراني\nجنوباً (19.63 م): ملك أحمد الملان الزهراني\nغرباً (56.15 م): ملك وازع بن زيد الزهراني وملك عبدالكريم بن علي بن عبدالله الصغير الزهراني</description><Point><coordinates>41.1922444,20.3302141,0</coordinates></Point></Placemark>\n  </Folder>\n</Document></kml>";
+let currentLang = 'ar';
+let currentTab = 'cards';
+let selectedId = null;
+let measureMode = false;
+let measurePts = [];
+let measureLine = null;
+let measureMarkers = [];
+
+const I18N = {
+  ar: {
+    title: 'أراضي عبدالكريم بن علي بن عبدالله الصغير الزهراني',
+    location: 'قرية الهرة برحرح — محافظة المندق — منطقة الباحة (حدود مساحية حقيقية — إحكام)',
+    totalAreaLbl: 'الإجمالي:',
+    landsLbl: 'الأراضي:',
+    ptsLbl: 'الأركان:',
+    shareBtn: '🔗 نسخ الرابط',
+    viewAll: 'عرض الكل (6)',
+    viewCluster: 'المجمع (5 متلاصقة)',
+    viewNorth: 'أم المحالة (1)',
+    tabCards: '📍 بطاقات الأراضي',
+    tabSummary: '📋 جدول الحدود الشامل',
+    clusterHeading: 'المجمع المتلاصق (5 أراضي)',
+    northHeading: 'الأرض الشمالية (تبعد ~1.1 كم)',
+    dlKml: '⬇ ملف KML',
+    dlGeo: '⬇ GeoJSON',
+    print: '🖨 طباعة',
+    toggleList: 'القائمة',
+    bmHybrid: '🛰 قمر صناعي هجين',
+    bmSat: '🌍 قمر صناعي',
+    bmEsri: '📡 Esri',
+    bmTerrain: '⛰ تضاريس',
+    togLabels: '🏷 المسميات',
+    togLengths: '📏 أطوال الأضلاع',
+    togVertices: '📍 أرقام الأركان',
+    togMeasure: '📐 قياس مسافة',
+    clear: 'مسح',
+    back: '→ العودة لقائمة الأراضي',
+    detailsBtn: 'التفاصيل والحدود',
+    gmapsShort: 'خرائط جوجل',
+    reqNo: 'رقم طلب إحكام',
+    areaOfficial: 'المساحة الرسمية',
+    perimeter: 'المحيط الهندسي',
+    vertices: 'عدد الأركان',
+    surveyInfo: 'بيانات الكروكي والملكية',
+    owner: 'المالك',
+    loc: 'الموقع',
+    acq: 'آلت إليه',
+    scale: 'مقياس الرسم',
+    date: 'تاريخ الكروكي',
+    office: 'المكتب الهندسي',
+    boundsTitle: 'الحدود والأبعاد الحقيقية (من الكروكي الرسمي)',
+    north: 'شمالاً',
+    east: 'شرقاً',
+    south: 'جنوباً',
+    west: 'غرباً',
+    openGmaps: '🗺 فتح في خرائط جوجل',
+    copyCoords: '📋 نسخ الإحداثيات',
+    coordsTable: 'جدول إحداثيات الأركان الكامل',
+    copied: 'تم النسخ بنجاح',
+    linkCopied: 'تم نسخ رابط الخريطة للمشاركة',
+    measureHint: 'انقر على الخريطة لتحديد نقاط القياس',
+    measureDist: 'المسافة الكلية:'
+  },
+  en: {
+    title: 'Lands of Abdulkarim bin Ali Al-Saghir Al-Zahrani',
+    location: 'Al-Harrah Village, Barahrah — Al-Mandaq — Al-Baha (Official Ehkam Survey)',
+    totalAreaLbl: 'Total:',
+    landsLbl: 'Parcels:',
+    ptsLbl: 'Corners:',
+    shareBtn: '🔗 Copy Link',
+    viewAll: 'View All (6)',
+    viewCluster: 'Cluster (5)',
+    viewNorth: 'Umm Al-Mahalah',
+    tabCards: '📍 Parcel Cards',
+    tabSummary: '📋 All Boundaries',
+    clusterHeading: 'Adjacent Cluster (5 Parcels)',
+    northHeading: 'Northern Parcel (~1.1 km away)',
+    dlKml: '⬇ KML File',
+    dlGeo: '⬇ GeoJSON',
+    print: '🖨 Print',
+    toggleList: 'Panel',
+    bmHybrid: '🛰 Satellite Hybrid',
+    bmSat: '🌍 Satellite',
+    bmEsri: '📡 Esri',
+    bmTerrain: '⛰ Terrain',
+    togLabels: '🏷 Labels',
+    togLengths: '📏 Edge Lengths',
+    togVertices: '📍 Corner IDs',
+    togMeasure: '📐 Measure',
+    clear: 'Clear',
+    back: '← Back to Parcels',
+    detailsBtn: 'Full Details',
+    gmapsShort: 'Google Maps',
+    reqNo: 'Ehkam Request #',
+    areaOfficial: 'Official Area',
+    perimeter: 'Perimeter',
+    vertices: 'Corners',
+    surveyInfo: 'Survey & Ownership Details',
+    owner: 'Owner',
+    loc: 'Location',
+    acq: 'Acquisition',
+    scale: 'Scale',
+    date: 'Survey Date',
+    office: 'Engineering Office',
+    boundsTitle: 'Official Boundaries & Lengths',
+    north: 'North',
+    east: 'East',
+    south: 'South',
+    west: 'West',
+    openGmaps: '🗺 Open in Google Maps',
+    copyCoords: '📋 Copy Coordinates',
+    coordsTable: 'Full Corner Coordinates Table',
+    copied: 'Copied!',
+    linkCopied: 'Share link copied!',
+    measureHint: 'Click on the map to place measurement points',
+    measureDist: 'Total distance:'
+  }
+};
+
+const map = L.map('map', { center: [20.3215, 41.1965], zoom: 17, maxZoom: 21, zoomControl: false });
+L.control.zoom({ position: 'bottomleft' }).addTo(map);
+L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
+
+const basemaps = {
+  hybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=ar', { maxZoom: 21, attribution: 'Google Hybrid' }),
+  sat: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: 'Google Satellite' }),
+  esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' }),
+  terrain: L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=ar', { maxZoom: 20, attribution: 'Google Terrain' })
+};
+let activeBasemap = basemaps.hybrid.addTo(map);
+
+function setBasemap(key, btn) {
+  map.removeLayer(activeBasemap);
+  activeBasemap = basemaps[key].addTo(map);
+  document.querySelectorAll('#basemapGroup .tbtn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+}
+
+const polygonsGroup = L.featureGroup().addTo(map);
+const labelsGroup = L.layerGroup().addTo(map);
+const lengthsGroup = L.layerGroup();
+const verticesGroup = L.layerGroup();
+const highlightPinGroup = L.layerGroup().addTo(map);
+const layerState = { labels: true, lengths: false, vertices: false };
+const polyMap = {};
+
+function buildMapLayers() {
+  polygonsGroup.clearLayers();
+  labelsGroup.clearLayers();
+  lengthsGroup.clearLayers();
+  verticesGroup.clearLayers();
+
+  LANDS.forEach(land => {
+    const latlngs = land.points.map(p => [p.lat, p.lon]);
+    const poly = L.polygon(latlngs, {
+      color: land.color, weight: 3, opacity: 1, fillColor: land.color, fillOpacity: 0.28
+    });
+
+    poly.on('mouseover', () => { if (selectedId !== land.id) poly.setStyle({ weight: 4.5, fillOpacity: 0.44 }); });
+    poly.on('mouseout', () => { if (selectedId !== land.id) poly.setStyle({ weight: 3, fillOpacity: 0.28 }); });
+    poly.on('click', (e) => {
+      if (measureMode) return;
+      L.DomEvent.stopPropagation(e);
+      selectLand(land.id, true);
+    });
+
+    poly.addTo(polygonsGroup);
+    polyMap[land.id] = poly;
+
+    const labelHtml = `<div style="border-inline-start:4px solid ${land.color}; padding-inline-start:7px;">
+      <div style="color:#0f172a; font-weight:900;">${currentLang === 'ar' ? land.name_ar : land.name_en}</div>
+      <div style="font-size:11px; color:#047857; font-weight:800;">${land.area_official.toLocaleString('en-US')} ${currentLang === 'ar' ? 'م²' : 'm²'}</div>
+    </div>`;
+    L.marker([land.centroid.lat, land.centroid.lon], { interactive: false, opacity: 0 })
+      .bindTooltip(labelHtml, { permanent: true, direction: 'center', className: 'land-label-tooltip' })
+      .addTo(labelsGroup);
+
+    land.segments.forEach(seg => {
+      if (seg.dist < 1.5) return;
+      L.marker(seg.mid, {
+        interactive: false,
+        icon: L.divIcon({ className: '', html: `<div class="seg-label">${seg.dist}m</div>`, iconSize: [0, 0] })
+      }).addTo(lengthsGroup);
+    });
+
+    land.points.forEach(pt => {
+      L.marker([pt.lat, pt.lon], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="vertex-dot" style="border-color:${land.color};">${pt.p}</div>`,
+          iconSize: [20, 20], iconAnchor: [10, 10]
+        })
+      }).bindPopup(`
+        <div style="font-family:Cairo,sans-serif; direction:rtl; text-align:right; min-width:190px; color:#0f172a;">
+          <div style="font-weight:800; font-size:13.5px; margin-bottom:4px;">${land.name_ar} — ركن P${pt.p}</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:#334155;">
+            UTM 37N:<br>N: ${pt.N.toFixed(3)}<br>E: ${pt.E.toFixed(3)}<br>
+            GPS:<br>${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}
+          </div>
+        </div>
+      `).addTo(verticesGroup);
+    });
+  });
+}
+
+function toggleLayer(name, btn) {
+  layerState[name] = !layerState[name];
+  const grp = name === 'labels' ? labelsGroup : name === 'lengths' ? lengthsGroup : verticesGroup;
+  if (layerState[name]) { grp.addTo(map); btn.classList.add('active'); }
+  else { map.removeLayer(grp); btn.classList.remove('active'); }
+}
+
+function renderCards() {
+  const t = I18N[currentLang];
+  const clusterEl = document.getElementById('clusterCards');
+  const northEl = document.getElementById('northCards');
+  clusterEl.innerHTML = '';
+  northEl.innerHTML = '';
+
+  LANDS.forEach(land => {
+    const card = document.createElement('div');
+    card.className = 'land-card' + (selectedId === land.id ? ' selected' : '');
+    card.style.setProperty('--land-color', land.color);
+    const name = currentLang === 'ar' ? land.name_ar : land.name_en;
+    const type = currentLang === 'ar' ? land.type_ar : land.type_en;
+    const acq = currentLang === 'ar' ? land.acquisition : land.acquisition_en;
+    const unit = currentLang === 'ar' ? 'م²' : 'm²';
+    const gmaps = `https://www.google.com/maps?q=${land.centroid.lat},${land.centroid.lon}`;
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-name"><span class="swatch"></span><span>${name}</span></div>
+        <span class="card-area">${land.area_official.toLocaleString('en-US')} ${unit}</span>
+      </div>
+      <div class="card-meta">
+        <span class="meta-chip">📄 ${t.reqNo}: <b class="mono">${land.req_formatted}</b></span>
+        <span class="meta-chip">🌿 ${type}</span>
+        <span class="meta-chip">📏 ${land.perimeter} م</span>
+      </div>
+      <div class="card-acq"><b>${t.acq}:</b> ${acq}</div>
+      <div class="mini-bounds">
+        <div class="mb-item"><strong>⬆ ${t.north}:</strong> <span class="len">${land.bounds.north.length}</span></div>
+        <div class="mb-item"><strong>➡ ${t.east}:</strong> <span class="len">${land.bounds.east.length}</span></div>
+        <div class="mb-item"><strong>⬇ ${t.south}:</strong> <span class="len">${land.bounds.south.length}</span></div>
+        <div class="mb-item"><strong>⬅ ${t.west}:</strong> <span class="len">${land.bounds.west.length}</span></div>
+      </div>
+      <div class="card-actions">
+        <button class="cbtn primary" onclick="event.stopPropagation(); selectLand('${land.id}', true)">${t.detailsBtn}</button>
+        <a class="cbtn" href="${gmaps}" target="_blank" rel="noopener" onclick="event.stopPropagation();">🗺 ${t.gmapsShort}</a>
+      </div>
+    `;
+    card.onclick = () => selectLand(land.id, true);
+    if (land.group === 'cluster') clusterEl.appendChild(card);
+    else northEl.appendChild(card);
+  });
+}
+
+function renderSummary() {
+  const t = I18N[currentLang];
+  document.getElementById('summaryView').innerHTML = LANDS.map(land => {
+    const name = currentLang === 'ar' ? land.name_ar : land.name_en;
+    return `
+      <div class="summary-card" style="--land-color:${land.color}; cursor:pointer;" onclick="selectLand('${land.id}', true)">
+        <div class="summary-card-head">
+          <strong>${name} <span class="mono" style="font-size:11.5px; color:#64748b;">(#${land.req_formatted})</span></strong>
+          <span class="card-area">${land.area_official.toLocaleString('en-US')} م²</span>
+        </div>
+        <div class="summary-b"><b>⬆ ${t.north} (${land.bounds.north.length}):</b> ${land.bounds.north.neighbor}</div>
+        <div class="summary-b"><b>➡ ${t.east} (${land.bounds.east.length}):</b> ${land.bounds.east.neighbor}</div>
+        <div class="summary-b"><b>⬇ ${t.south} (${land.bounds.south.length}):</b> ${land.bounds.south.neighbor}</div>
+        <div class="summary-b"><b>⬅ ${t.west} (${land.bounds.west.length}):</b> ${land.bounds.west.neighbor}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tabCards').classList.toggle('active', tab === 'cards');
+  document.getElementById('tabSummary').classList.toggle('active', tab === 'summary');
+  document.getElementById('detailView').classList.remove('active');
+  document.getElementById('listView').style.display = tab === 'cards' ? 'block' : 'none';
+  document.getElementById('summaryView').style.display = tab === 'summary' ? 'block' : 'none';
+  document.getElementById('sidebarBody').scrollTop = 0;
+}
+
+function selectLand(id, zoomTo = true) {
+  selectedId = id;
+  highlightPinGroup.clearLayers();
+  LANDS.forEach(l => {
+    const poly = polyMap[l.id];
+    if (l.id === id) { poly.setStyle({ weight: 5, fillOpacity: 0.44 }); poly.bringToFront(); }
+    else { poly.setStyle({ weight: 2.5, fillOpacity: 0.22 }); }
+  });
+  const land = LANDS.find(l => l.id === id);
+  if (!land) return;
+  if (zoomTo) map.flyToBounds(polyMap[id].getBounds().pad(0.42), { duration: 0.8, maxZoom: 19 });
+  renderDetail(land);
+  document.getElementById('listView').style.display = 'none';
+  document.getElementById('summaryView').style.display = 'none';
+  document.getElementById('detailView').classList.add('active');
+  document.getElementById('sidebarBody').scrollTop = 0;
+  if (id === '1583896') setActiveQuick('btnNorth');
+}
+
+function backToList() {
+  selectedId = null;
+  highlightPinGroup.clearLayers();
+  LANDS.forEach(l => polyMap[l.id].setStyle({ weight: 3, fillOpacity: 0.28 }));
+  switchTab(currentTab);
+  renderCards();
+}
+
+function renderDetail(land) {
+  const t = I18N[currentLang];
+  const name = currentLang === 'ar' ? land.name_ar : land.name_en;
+  const loc = currentLang === 'ar' ? land.location : land.location_en;
+  const type = currentLang === 'ar' ? land.type_ar : land.type_en;
+  const acq = currentLang === 'ar' ? land.acquisition : land.acquisition_en;
+  const unit = currentLang === 'ar' ? 'م²' : 'm²';
+  const mUnit = currentLang === 'ar' ? 'م' : 'm';
+  const gmapsUrl = `https://www.google.com/maps?q=${land.centroid.lat},${land.centroid.lon}`;
+
+  const rowsHtml = land.points.map(pt => `
+    <tr onclick="pingPoint(${pt.lat}, ${pt.lon}, 'P${pt.p}', '${land.color}')">
+      <td><b>P${pt.p}</b></td>
+      <td class="mono">${pt.N.toFixed(3)}</td>
+      <td class="mono">${pt.E.toFixed(3)}</td>
+      <td class="mono">${pt.lat.toFixed(6)}, ${pt.lon.toFixed(6)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('detailView').innerHTML = `
+    <button class="back-btn" onclick="backToList()">${t.back}</button>
+    <div class="detail-hero" style="--detail-color:${land.color};">
+      <div class="detail-title">${name}</div>
+      <div class="detail-sub">${t.reqNo}: <b class="mono" style="color:#0f172a;">${land.req_formatted}</b> · ${type}</div>
+      <div class="kpi-2x2">
+        <div class="kpi-box"><div class="kpi-box-lbl">${t.areaOfficial}</div><div class="kpi-box-val green">${land.area_official.toLocaleString('en-US')} ${unit}</div></div>
+        <div class="kpi-box"><div class="kpi-box-lbl">${t.perimeter}</div><div class="kpi-box-val">${land.perimeter.toLocaleString('en-US')} ${mUnit}</div></div>
+        <div class="kpi-box"><div class="kpi-box-lbl">${t.vertices}</div><div class="kpi-box-val">${land.points.length}</div></div>
+        <div class="kpi-box"><div class="kpi-box-lbl">GPS</div><div class="kpi-box-val mono" style="font-size:12px;">${land.centroid.lat.toFixed(5)}, ${land.centroid.lon.toFixed(5)}</div></div>
+      </div>
+      <div class="card-actions" style="margin-top:12px;">
+        <a class="cbtn primary" href="${gmapsUrl}" target="_blank" rel="noopener">${t.openGmaps}</a>
+        <button class="cbtn" onclick="copyText('${land.centroid.lat}, ${land.centroid.lon}')">${t.copyCoords}</button>
+      </div>
+    </div>
+
+    <div class="section-box">
+      <h4>🧭 ${t.boundsTitle}</h4>
+      <div class="bound-row"><div class="bound-head"><span class="bound-dir">⬆ ${t.north}</span><span class="bound-len">${land.bounds.north.length}</span></div><div class="bound-neighbor">${land.bounds.north.neighbor}</div><div class="bound-desc">${land.bounds.north.details}</div></div>
+      <div class="bound-row"><div class="bound-head"><span class="bound-dir">➡ ${t.east}</span><span class="bound-len">${land.bounds.east.length}</span></div><div class="bound-neighbor">${land.bounds.east.neighbor}</div><div class="bound-desc">${land.bounds.east.details}</div></div>
+      <div class="bound-row"><div class="bound-head"><span class="bound-dir">⬇ ${t.south}</span><span class="bound-len">${land.bounds.south.length}</span></div><div class="bound-neighbor">${land.bounds.south.neighbor}</div><div class="bound-desc">${land.bounds.south.details}</div></div>
+      <div class="bound-row"><div class="bound-head"><span class="bound-dir">⬅ ${t.west}</span><span class="bound-len">${land.bounds.west.length}</span></div><div class="bound-neighbor">${land.bounds.west.neighbor}</div><div class="bound-desc">${land.bounds.west.details}</div></div>
+    </div>
+
+    <div class="section-box">
+      <h4>📋 ${t.surveyInfo}</h4>
+      <div class="kv-row"><span class="kv-k">${t.owner}</span><span class="kv-v">${land.owner}</span></div>
+      <div class="kv-row"><span class="kv-k">${t.loc}</span><span class="kv-v">${loc}</span></div>
+      <div class="kv-row"><span class="kv-k">${t.acq}</span><span class="kv-v">${acq}</span></div>
+      <div class="kv-row"><span class="kv-k">${t.date}</span><span class="kv-v">${land.survey_date}</span></div>
+      <div class="kv-row"><span class="kv-k">${t.scale}</span><span class="kv-v mono">${land.scale}</span></div>
+      <div class="kv-row"><span class="kv-k">${t.office}</span><span class="kv-v">${land.office}</span></div>
+    </div>
+
+    <details class="coords-acc">
+      <summary><span>📍 ${t.coordsTable} (${land.points.length})</span><span>▾</span></summary>
+      <div class="coords-wrap">
+        <table class="coords-tbl">
+          <thead><tr><th>P</th><th>UTM N</th><th>UTM E</th><th>Lat, Lon</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </details>
+  `;
+}
+
+function pingPoint(lat, lon, label, color) {
+  highlightPinGroup.clearLayers();
+  L.circleMarker([lat, lon], { radius: 9, color: '#0f172a', weight: 2.5, fillColor: color, fillOpacity: 1 })
+    .bindTooltip(label, { permanent: true, direction: 'top' }).addTo(highlightPinGroup);
+  map.flyTo([lat, lon], 20, { duration: 0.6 });
+}
+
+function focusAll() {
+  backToList();
+  map.flyToBounds(polygonsGroup.getBounds().pad(0.18), { duration: 0.9 });
+  setActiveQuick('btnAll');
+}
+
+function focusCluster() {
+  backToList();
+  const group = L.featureGroup(LANDS.filter(l => l.group === 'cluster').map(l => polyMap[l.id]));
+  map.flyToBounds(group.getBounds().pad(0.22), { duration: 0.9, maxZoom: 18 });
+  setActiveQuick('btnCluster');
+}
+
+function focusLand(id) { selectLand(id, true); }
+
+function setActiveQuick(id) {
+  document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+
+function toggleMeasure(btn) {
+  measureMode = !measureMode;
+  btn.classList.toggle('active', measureMode);
+  document.getElementById('measureBanner').classList.toggle('active', measureMode);
+  map.getContainer().style.cursor = measureMode ? 'crosshair' : '';
+  if (!measureMode) clearMeasure();
+  else updateMeasureText();
+}
+
+function clearMeasure() {
+  measurePts = [];
+  if (measureLine) { map.removeLayer(measureLine); measureLine = null; }
+  measureMarkers.forEach(m => map.removeLayer(m));
+  measureMarkers = [];
+  updateMeasureText();
+}
+
+function updateMeasureText() {
+  const t = I18N[currentLang];
+  const el = document.getElementById('measureText');
+  if (measurePts.length < 2) { el.textContent = t.measureHint; return; }
+  let total = 0;
+  for (let i = 1; i < measurePts.length; i++) total += map.distance(measurePts[i - 1], measurePts[i]);
+  const formatted = total >= 1000 ? `${(total / 1000).toFixed(3)} km (${total.toFixed(1)} m)` : `${total.toFixed(2)} m`;
+  el.textContent = `${t.measureDist} ${formatted}`;
+}
+
+map.on('click', (e) => {
+  if (!measureMode) return;
+  measurePts.push(e.latlng);
+  measureMarkers.push(L.circleMarker(e.latlng, { radius: 5, color: '#b45309', fillColor: '#fde047', fillOpacity: 1, weight: 2 }).addTo(map));
+  if (measureLine) map.removeLayer(measureLine);
+  measureLine = L.polyline(measurePts, { color: '#f59e0b', weight: 3.5, dashArray: '6, 6' }).addTo(map);
+  updateMeasureText();
+});
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  setTimeout(() => map.invalidateSize(), 300);
+}
+
+function toggleLang() {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('langToggle').textContent = currentLang === 'ar' ? 'EN' : 'عربي';
+  const t = I18N[currentLang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key]) el.textContent = t[key];
+  });
+  buildMapLayers();
+  if (layerState.labels) labelsGroup.addTo(map);
+  if (layerState.lengths) lengthsGroup.addTo(map);
+  if (layerState.vertices) verticesGroup.addTo(map);
+  renderCards();
+  renderSummary();
+  if (selectedId) {
+    const land = LANDS.find(l => l.id === selectedId);
+    if (land) renderDetail(land);
+  }
+  updateMeasureText();
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function downloadKML() { downloadFile('اراضي_عبدالكريم_الصغير_الحدود_الحقيقية.kml', KML_RAW, 'application/vnd.google-earth.kml+xml;charset=utf-8'); }
+
+function downloadGeoJSON() {
+  const fc = {
+    type: 'FeatureCollection',
+    features: LANDS.map(l => ({
+      type: 'Feature',
+      properties: {
+        id: l.id, name_ar: l.name_ar, name_en: l.name_en, owner: l.owner, location: l.location,
+        type: l.type_ar, area_m2: l.area_official, perimeter_m: l.perimeter,
+        acquisition: l.acquisition, survey_date: l.survey_date, bounds: l.bounds
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[...l.points.map(p => [p.lon, p.lat]), [l.points[0].lon, l.points[0].lat]]]
+      }
+    }))
+  };
+  downloadFile('اراضي_عبدالكريم_الصغير_الحدود_الحقيقية.geojson', JSON.stringify(fc, null, 2), 'application/geo+json;charset=utf-8');
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(() => showToast(I18N[currentLang].copied));
+}
+
+function shareLink() {
+  navigator.clipboard.writeText(window.location.href).then(() => showToast(I18N[currentLang].linkCopied));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+buildMapLayers();
+renderCards();
+renderSummary();
+const clusterGroup = L.featureGroup(LANDS.filter(l => l.group === 'cluster').map(l => polyMap[l.id]));
+map.fitBounds(clusterGroup.getBounds().pad(0.22), { maxZoom: 18 });
+
+  </script>
+</body>
+</html>
