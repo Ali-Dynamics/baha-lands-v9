@@ -271,7 +271,7 @@ table.coords-tbl tr:hover { background: var(--brand-light); cursor: pointer; }
           <div class="tgroup" id="basemapGroup">
             <button class="tbtn active" onclick="setBasemap('hybrid', this)" data-i18n="bmHybrid">🛰 قمر صناعي هجين</button>
             <button class="tbtn" onclick="setBasemap('sat', this)" data-i18n="bmSat">🌍 قمر صناعي</button>
-            <button class="tbtn" onclick="setBasemap('esri', this)" data-i18n="bmEsri">📡 Esri</button>
+            <button class="tbtn" onclick="setBasemap('esri', this)" data-i18n="bmEsri">📡 قمر بديل (Esri)</button>
             <button class="tbtn" onclick="setBasemap('terrain', this)" data-i18n="bmTerrain">⛰ تضاريس</button>
           </div>
           <div class="tgroup">
@@ -325,7 +325,7 @@ const I18N = {
     toggleList: 'القائمة',
     bmHybrid: '🛰 قمر صناعي هجين',
     bmSat: '🌍 قمر صناعي',
-    bmEsri: '📡 Esri',
+    bmEsri: '📡 قمر بديل (Esri)',
     bmTerrain: '⛰ تضاريس',
     togLabels: '🏷 المسميات',
     togLengths: '📏 أطوال الأضلاع',
@@ -379,7 +379,7 @@ const I18N = {
     toggleList: 'Panel',
     bmHybrid: '🛰 Satellite Hybrid',
     bmSat: '🌍 Satellite',
-    bmEsri: '📡 Esri',
+    bmEsri: '📡 قمر بديل (Esri)',
     bmTerrain: '⛰ Terrain',
     togLabels: '🏷 Labels',
     togLengths: '📏 Edge Lengths',
@@ -420,10 +420,10 @@ L.control.zoom({ position: 'bottomleft' }).addTo(map);
 L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
 
 const basemaps = {
-  hybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=ar', { maxZoom: 21, attribution: 'Google Hybrid' }),
-  sat: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: 'Google Satellite' }),
-  esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' }),
-  terrain: L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=ar', { maxZoom: 20, attribution: 'Google Terrain' })
+  hybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=ar', { maxNativeZoom: 20, maxZoom: 22, attribution: 'Google Hybrid' }),
+  sat: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxNativeZoom: 20, maxZoom: 22, attribution: 'Google Satellite' }),
+  esri: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 22, attribution: 'Esri Satellite' }),
+  terrain: L.tileLayer('https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=ar', { maxNativeZoom: 15, maxZoom: 22, attribution: 'Google Terrain' })
 };
 let activeBasemap = basemaps.hybrid.addTo(map);
 
