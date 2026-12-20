@@ -491,6 +491,41 @@ table.coords-tbl tr:hover { background: var(--brand-soft); cursor: pointer; }
   .glass-panel { position: static; width: 100%; height: auto; box-shadow: none; transform: none !important; }
 }
 
+
+/* Polygon Drop Shadow for High Satellite Clarity */
+.leaflet-overlay-pane svg path.leaflet-interactive {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.72));
+}
+
+/* Glued, Shadowed, Non-Overlapping Parcel Labels */
+.land-label-tooltip {
+  background: rgba(15, 23, 42, 0.78) !important;
+  -webkit-backdrop-filter: blur(6px) !important;
+  backdrop-filter: blur(6px) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+  border-radius: 9px !important;
+  color: #ffffff !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 11.5px !important;
+  padding: 3px 8px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9) !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+}
+.land-label-tooltip.small-parcel {
+  font-size: 9.5px !important;
+  padding: 2px 6px !important;
+  border-radius: 7px !important;
+}
+.land-label-tooltip.neighbor-lbl {
+  background: rgba(124, 45, 18, 0.84) !important;
+  border-color: rgba(253, 186, 116, 0.9) !important;
+}
+
   </style>
 </head>
 <body>
@@ -695,11 +730,11 @@ let sheetState = 'peek';
 const TOTAL_OWN_AREA = 13730.97;
 
 const NEIGHBOR_PINS = [
-  { lat: 20.32268, lon: 41.19608, ar: '👤 محمد حسن العمري', en: 'Mohammed Hassan Al-Amri', kind: 'owner' },
-  { lat: 20.32198, lon: 41.19532, ar: '👤 عطيه علي الصغير (أرض مجاورة)', en: 'Atiyyah Ali Al-Saghir (Adjacent)', kind: 'owner' },
-  { lat: 20.32085, lon: 41.19542, ar: '👤 ورثة فاطمة عبدالرحمن الزهراني', en: 'Heirs of Fatimah Al-Zahrani', kind: 'owner' },
-  { lat: 20.32158, lon: 41.19706, ar: '⛰ أرض جبلية', en: 'Mountainous Land', kind: 'natural' },
-  { lat: 20.32038, lon: 41.19732, ar: '🌊 مجرى السيل', en: 'Flood Channel (Wadi)', kind: 'natural' },
+  { lat: 20.32278, lon: 41.19608, ar: '👤 محمد حسن العمري', en: 'Mohammed Hassan Al-Amri', kind: 'owner' },
+  { lat: 20.32185, lon: 41.19518, ar: '👤 عطيه علي الصغير (أرض مجاورة)', en: 'Atiyyah Ali Al-Saghir (Adjacent)', kind: 'owner' },
+  { lat: 20.32075, lon: 41.19528, ar: '👤 ورثة فاطمة عبدالرحمن الزهراني', en: 'Heirs of Fatimah Al-Zahrani', kind: 'owner' },
+  { lat: 20.32165, lon: 41.19722, ar: '⛰ أرض جبلية', en: 'Mountainous Land', kind: 'natural' },
+  { lat: 20.32030, lon: 41.19738, ar: '🌊 مجرى السيل', en: 'Flood Channel (Wadi)', kind: 'natural' },
   { lat: 20.33055, lon: 41.19222, ar: '🚶 سبل قدم · علي بن زيد وعلي بن دوس الزهراني', en: 'Footpath · Ali bin Zaid & Ali bin Daws', kind: 'owner' },
   { lat: 20.33022, lon: 41.19266, ar: '👤 سعيد بن مساعد الزهراني', en: 'Saeed bin Musaed Al-Zahrani', kind: 'owner' },
   { lat: 20.32984, lon: 41.19234, ar: '👤 أحمد الملان الزهراني', en: 'Ahmed Al-Mallan Al-Zahrani', kind: 'owner' },
@@ -941,19 +976,31 @@ function buildMapLayers() {
     polyMap[land.id] = poly;
 
     const unit = currentLang === 'ar' ? 'م²' : 'm²';
+    const LABEL_POS = {
+      '806472': [20.32218, 41.19592],
+      '806784': [20.32158, 41.19628],
+      '789762': [20.32104, 41.19675],
+      '807202': [20.32114, 41.19645],
+      '807635': [20.32086, 41.19715],
+      '689467': [20.32085, 41.19606],
+      '1583896': [20.33021, 41.19226]
+    };
+    const isSmall = land.id === '807202';
+    const pos = LABEL_POS[land.id] || [land.centroid.lat, land.centroid.lon];
     const labelHtml = isN
-      ? `<div style="border-inline-start:4px solid #ea580c; padding-inline-start:7px;">
-          <div style="font-size:10px; color:#c2410c; font-weight:800;">🏡 ${currentLang === 'ar' ? 'جار · ' + land.owner_short : 'Neighbor · Atiyyah'}</div>
-          <div style="color:#0f172a; font-weight:900;">${currentLang === 'ar' ? land.name_ar : land.name_en}</div>
-          <div style="font-size:10.5px; color:#475569; font-weight:800;">${land.area_official.toLocaleString('en-US')} ${unit}</div>
+      ? `<div style="border-inline-start:3px solid #fdba74; padding-inline-start:6px;">
+          <div style="font-size:9.5px; color:#fed7aa; font-weight:800;">🏡 ${currentLang === 'ar' ? 'جار · ' + land.owner_short : 'Neighbor · Atiyyah'}</div>
+          <div style="color:#ffffff; font-weight:900;">${currentLang === 'ar' ? land.name_ar : land.name_en}</div>
+          <div style="font-size:10px; color:#fde68a; font-weight:800;">${land.area_official.toLocaleString('en-US')} ${unit}</div>
         </div>`
-      : `<div style="border-inline-start:4px solid ${land.color}; padding-inline-start:7px;">
-          <div style="color:#0f172a; font-weight:900;">${currentLang === 'ar' ? land.name_ar : land.name_en}</div>
-          <div style="font-size:11px; color:#047857; font-weight:800;">${land.area_official.toLocaleString('en-US')} ${unit}</div>
+      : `<div style="border-inline-start:3px solid ${land.color}; padding-inline-start:6px;">
+          <div style="color:#ffffff; font-weight:900;">${currentLang === 'ar' ? land.name_ar : land.name_en}</div>
+          <div style="font-size:${isSmall ? '9px' : '10.5px'}; color:#a7f3d0; font-weight:800;">${land.area_official.toLocaleString('en-US')} ${unit}</div>
         </div>`;
 
-    const lblMarker = L.marker([land.centroid.lat, land.centroid.lon], { interactive: false, opacity: 0 })
-      .bindTooltip(labelHtml, { permanent: true, direction: 'center', className: 'land-label-tooltip' });
+    const cls = 'land-label-tooltip' + (isSmall ? ' small-parcel' : '') + (isN ? ' neighbor-lbl' : '');
+    const lblMarker = L.marker(pos, { interactive: false, opacity: 0 })
+      .bindTooltip(labelHtml, { permanent: true, direction: 'center', className: cls });
     (isN ? neighborLabelsGroup : ownLabelsGroup).addLayer(lblMarker);
 
     land.segments.forEach(seg => {
